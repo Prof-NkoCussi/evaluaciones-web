@@ -9,6 +9,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="estilos.css">
   <script src="js/config.js" defer></script>
+  <script src="js/preguntas.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -90,7 +91,51 @@
       </form>
     </section>
 
+    <!-- Pregunta -->
+    <section id="pantalla-pregunta" class="pantalla pantalla-pregunta" hidden>
+      <div class="barra">
+        <div class="barra-fila">
+          <p id="pregunta-numero" class="barra-numero"></p>
+          <p id="reloj" class="reloj" role="timer" aria-label="Tiempo restante"></p>
+        </div>
+        <div class="progreso" aria-hidden="true"><div id="progreso-relleno" class="progreso-relleno"></div></div>
+      </div>
+
+      <div class="pregunta">
+        <p id="pregunta-mensaje" class="mensaje" hidden></p>
+        <h2 id="pregunta-enunciado" class="pregunta-enunciado" tabindex="-1"></h2>
+        <div id="pregunta-cuerpo" class="pregunta-cuerpo"></div>
+      </div>
+
+      <div class="pie">
+        <button id="boton-confirmar" class="boton boton-primario" type="button">Confirmar y seguir</button>
+      </div>
+    </section>
+
+    <!-- Fin -->
+    <section id="pantalla-fin" class="pantalla pantalla-fin" hidden>
+      <h1 class="fin-titulo">Evaluación entregada</h1>
+      <p id="fin-examen" class="fin-examen"></p>
+      <p id="fin-alumno" class="fin-alumno"></p>
+      <p id="fin-fecha" class="fin-fecha"></p>
+      <p id="fin-puntaje" class="fin-puntaje"></p>
+      <p id="fin-codigo" class="fin-codigo"></p>
+      <p class="fin-captura">Sacale captura y subila a Classroom.</p>
+    </section>
+
   </main>
+
+  <!-- Conexión: reintentos y botón "Reintentar" -->
+  <div id="conexion" class="conexion" hidden>
+    <div class="conexion-caja" role="alert">
+      <div id="conexion-cargando" class="cargando" aria-hidden="true"></div>
+      <p id="conexion-texto" class="conexion-texto"></p>
+      <button id="conexion-reintentar" class="boton boton-secundario" type="button" hidden>Reintentar</button>
+    </div>
+  </div>
+
+  <!-- Anuncios para lectores de pantalla -->
+  <p id="anuncio" class="solo-lector" aria-live="assertive"></p>
   <noscript><p class="aviso-error contenedor">Para hacer el examen, activá JavaScript en el navegador.</p></noscript>
 </body>
 </html>

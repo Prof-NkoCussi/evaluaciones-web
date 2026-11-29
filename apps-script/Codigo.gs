@@ -119,12 +119,15 @@ function accionExamen_(p) {
   };
 }
 
-// { ev, apellido, nombre, curso, pin } → intento nuevo o retomado.
+// { ev, apellido, nombre, curso, pin, ingreso } → intento nuevo o retomado.
+// `ingreso` identifica cada toque de "Empezar": si llega repetido (reintento por red),
+// se devuelve el mismo estado sin contarlo como reingreso.
 function accionIniciar_(p) {
   const apellido = limpiar_(p.apellido, 60);
   const nombre = limpiar_(p.nombre, 60);
   const curso = limpiar_(p.curso, 30);
   const pin = limpiar_(p.pin, 30);
+  const ingreso = limpiar_(p.ingreso, 40);
   if (!texto_(p.ev) || !apellido || !nombre || !curso || !pin) throw new ErrorEval('datos_incompletos');
 
   const ex = buscarExamen_(p.ev);
@@ -136,8 +139,12 @@ function accionIniciar_(p) {
   const clave = [ex.id, apellido, nombre].map(normalizar_).join('|');
   const existente = buscarIntento_('clave', clave);
   if (existente) {
-    if (existente.estado !== 'abierto') throw new ErrorEval('ya_rindio');
-    return retomar_(existente, ahora);
+    const repetido = ingreso && existente.datos.ingreso && existente.datos.ingreso.id === ingreso;
+    if (existente.estado !== 'abierto') {
+      if (repetido) return finDe_(existente);
+      throw new ErrorEval('ya_rindio');
+    }
+    return repetido ? repetirIngreso_(existente, ahora) : retomar_(existente, ahora, ingreso);
   }
 
   // El horario solo se controla para empezar.
@@ -167,6 +174,7 @@ function accionIniciar_(p) {
         mostrar_nota: ex.mostrar_nota
       },
       items: armarItems_(filas),
+      ingreso: ingreso ? { id: ingreso, retomado: false } : null,
       cierre: null,
       cerrado: null,
       codigo: null
@@ -177,9 +185,19 @@ function accionIniciar_(p) {
   return Object.assign({ token: intento.token }, respuesta);
 }
 
+// El mismo "Empezar" llegó dos veces: mismo token y mismo estado, sin anular nada.
+function repetirIngreso_(intento, ahora) {
+  const respuesta = avanzar_(intento, ahora);
+  guardarIntento_(intento);
+  if (respuesta.estado !== 'pregunta') return respuesta;
+  if (intento.datos.ingreso.retomado) respuesta.retomado = true;
+  return Object.assign({ token: intento.token }, respuesta);
+}
+
 // Mismo alumno, intento abierto: token nuevo y sigue desde la próxima pregunta.
-function retomar_(intento, ahora) {
+function retomar_(intento, ahora, ingreso) {
   intento.token = nuevoToken_();
+  intento.datos.ingreso = ingreso ? { id: ingreso, retomado: true } : null;
   const actual = intento.datos.items.find(it => it.estado === 'entregada');
   if (actual) {
     anular_(actual, ahora, 'reingreso');

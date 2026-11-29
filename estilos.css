@@ -325,6 +325,229 @@ ul {
   }
 }
 
+/* ───────── Pregunta ───────── */
+
+.pantalla-pregunta {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 3rem);
+  min-height: calc(100dvh - 3rem);
+}
+
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 calc(var(--espacio) * -1);
+  padding: 0.625rem var(--espacio) 0;
+  background: var(--fondo);
+}
+
+.barra-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+}
+
+.barra-numero {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.barra-numero.es-aviso {
+  color: var(--aviso);
+}
+
+.reloj {
+  font-family: var(--fuente-mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+
+.reloj.es-aviso {
+  color: var(--aviso);
+}
+
+.progreso {
+  height: 4px;
+  margin-top: 0.5rem;
+  background: var(--superficie);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progreso-relleno {
+  height: 100%;
+  background: var(--primario);
+  transform-origin: left center;
+  transition: transform 250ms linear;
+}
+
+.progreso-relleno.es-aviso {
+  background: var(--aviso);
+}
+
+.pregunta {
+  flex: 1;
+  padding: 1.25rem 0 1.5rem;
+}
+
+.pregunta-enunciado {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  font-weight: 700;
+  text-wrap: pretty;
+}
+
+.pregunta-enunciado:focus-visible {
+  outline: none;
+}
+
+.pregunta-cuerpo {
+  margin-top: 1.25rem;
+}
+
+.mensaje {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radio);
+  border-left: 4px solid;
+  background: var(--superficie);
+  font-weight: 600;
+}
+
+.mensaje-aviso {
+  border-color: var(--aviso);
+  color: var(--aviso);
+}
+
+.mensaje-info {
+  border-color: var(--primario);
+  color: var(--texto);
+}
+
+.pie {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 calc(var(--espacio) * -1);
+  padding: 0.75rem var(--espacio) max(0.75rem, env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--fondo) 0.75rem);
+}
+
+/* Opciones sin interacción (se reemplazan por cada tipo de pregunta) */
+.opciones-lista {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.opcion-estatica {
+  min-height: var(--tactil);
+  padding: 0.75rem 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.unir-columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* ───────── Final ───────── */
+
+.pantalla-fin {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 1.5rem;
+}
+
+.fin-titulo {
+  font-size: 1.625rem;
+  color: var(--ok);
+}
+
+.fin-examen,
+.fin-fecha {
+  color: var(--texto-suave);
+}
+
+.fin-alumno {
+  font-weight: 600;
+}
+
+.fin-puntaje {
+  margin-top: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.fin-codigo {
+  font-family: var(--fuente-mono);
+  font-size: 1.125rem;
+  letter-spacing: 0.04em;
+}
+
+.fin-captura {
+  margin-top: 0.75rem;
+  color: var(--primario);
+  font-weight: 600;
+}
+
+/* ───────── Conexión ───────── */
+
+.conexion {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio);
+  background: var(--fondo);
+  background: color-mix(in srgb, var(--fondo) 88%, transparent);
+}
+
+.conexion-caja {
+  width: 100%;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.conexion-texto {
+  font-weight: 600;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ───────── Foco visible (teclado) ───────── */
 
 :focus {
