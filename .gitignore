@@ -1,0 +1,16 @@
+# Archivos locales (no se suben)
+CLAUDE.md
+.claude/
+.clasp.json
+
+# Dependencias
+node_modules/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.vscode/
+.idea/
