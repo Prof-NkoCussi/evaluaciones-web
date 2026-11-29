@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1419">
+  <meta name="robots" content="noindex">
+  <title>Evaluación</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <main class="contenedor">
+
+    <!-- Cargando -->
+    <section id="pantalla-carga" class="pantalla pantalla-centrada">
+      <div class="cargando" aria-hidden="true"></div>
+      <p role="status">Cargando el examen…</p>
+    </section>
+
+    <!-- Error al cargar -->
+    <section id="pantalla-error" class="pantalla pantalla-centrada" hidden>
+      <p id="error-texto" class="aviso-error" role="alert"></p>
+      <button id="error-reintentar" class="boton boton-secundario" type="button" hidden>Reintentar</button>
+    </section>
+
+    <!-- Pantalla inicial -->
+    <section id="pantalla-inicio" class="pantalla" hidden>
+      <header class="encabezado">
+        <p id="inicio-materia" class="encabezado-materia"></p>
+        <h1 id="inicio-titulo" class="encabezado-titulo"></h1>
+      </header>
+
+      <form id="form-inicio" class="formulario" novalidate autocomplete="on">
+        <div class="campo">
+          <label for="apellido">Apellido</label>
+          <input id="apellido" name="apellido" type="text" maxlength="60"
+                 autocomplete="family-name" autocapitalize="words" spellcheck="false" required>
+        </div>
+
+        <div class="campo">
+          <label for="nombre">Nombre</label>
+          <input id="nombre" name="nombre" type="text" maxlength="60"
+                 autocomplete="given-name" autocapitalize="words" spellcheck="false" required>
+        </div>
+
+        <div class="campo">
+          <label id="curso-etiqueta" for="curso-texto">Curso</label>
+          <select id="curso-lista" name="curso" hidden disabled required>
+            <option value="">Elegí tu curso</option>
+          </select>
+          <input id="curso-texto" name="curso" type="text" maxlength="30"
+                 autocomplete="off" spellcheck="false" aria-describedby="curso-ayuda" required>
+          <p id="curso-ayuda" class="campo-ayuda">Ej.: 5° 2da</p>
+        </div>
+
+        <div class="campo">
+          <label for="pin">PIN</label>
+          <input id="pin" name="pin" type="text" maxlength="30" inputmode="numeric"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        </div>
+
+        <section class="reglas" aria-labelledby="reglas-titulo">
+          <h2 id="reglas-titulo" class="reglas-titulo">Reglas</h2>
+          <ul class="reglas-lista">
+            <li>Hay una pregunta por pantalla y cada una tiene un tiempo.</li>
+            <li>Cada pregunta vale 1 punto y solo cuenta si está completa y correcta.</li>
+            <li>Cuando confirmás, no podés volver atrás.</li>
+            <li>Si se termina el tiempo, la pregunta se envía en blanco.</li>
+            <li>Cambiar de app, bajar las notificaciones, minimizar o bloquear el celu cuenta como salida.</li>
+            <li id="regla-salidas"></li>
+            <li>Usá el celu en vertical.</li>
+            <li>Tenés un solo intento.</li>
+            <li id="regla-final"></li>
+          </ul>
+        </section>
+
+        <label class="casilla" for="leido">
+          <input id="leido" name="leido" type="checkbox" required>
+          <span>Leí las reglas</span>
+        </label>
+
+        <p id="inicio-mensaje" class="aviso-error" role="alert" hidden></p>
+
+        <button id="boton-empezar" class="boton boton-primario" type="submit" disabled
+                aria-describedby="boton-ayuda">Empezar</button>
+        <p id="boton-ayuda" class="campo-ayuda boton-ayuda">Completá todos los datos y marcá «Leí las reglas».</p>
+      </form>
+    </section>
+
+  </main>
+  <noscript><p class="aviso-error contenedor">Para hacer el examen, activá JavaScript en el navegador.</p></noscript>
+</body>
+</html>
