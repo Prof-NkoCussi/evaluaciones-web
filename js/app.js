@@ -41,10 +41,15 @@
   const $ = id => document.getElementById(id);
 
   // ───────── Token (lo único que se guarda) ─────────
+  // Va atado al examen del enlace: en la misma pestaña, otro ?ev= empieza de cero.
+
+  const claveToken = () => CLAVE_TOKEN + '.' + estado.ev;
 
   function leerToken() {
+    if (!estado.ev) return null;
     try {
-      return sessionStorage.getItem(CLAVE_TOKEN);
+      sessionStorage.removeItem(CLAVE_TOKEN); // el de versiones anteriores, sin examen
+      return sessionStorage.getItem(claveToken());
     } catch (e) {
       return null;
     }
@@ -53,14 +58,14 @@
   function guardarToken(token) {
     estado.token = token;
     try {
-      sessionStorage.setItem(CLAVE_TOKEN, token);
+      sessionStorage.setItem(claveToken(), token);
     } catch (e) { /* sin almacenamiento: sigue en memoria */ }
   }
 
   function borrarToken() {
     estado.token = null;
     try {
-      sessionStorage.removeItem(CLAVE_TOKEN);
+      sessionStorage.removeItem(claveToken());
     } catch (e) { /* nada */ }
   }
 
