@@ -54,21 +54,585 @@ function guardarHoja(texto) {
 
 // ───────────────────────── Exámenes ─────────────────────────
 
+const COLUMNAS_EXAMENES = ['id', 'materia', 'titulo', 'cursos', 'pin', 'inicio', 'fin', 'max_salidas', 'mostrar_nota', 'activo'];
+const COLUMNAS_PREGUNTAS = ['examen_id', 'n', 'grupo', 'tipo', 'enunciado', 'opciones', 'respuesta', 'puntos', 'tiempo_seg'];
+const TIPOS = ['mc', 'unir', 'ordenar'];
+const TIEMPOS_SUGERIDOS = { mc: [30, 45], unir: [60, 90], ordenar: [45, 60] };
+
+// Todos los exámenes, con lo que hace falta para la lista, el formulario y los bloqueos.
 function examenes() {
+  const libro = libro_();
+  const enCurso = {};
+  const resultados = {};
+  const preguntas = {};
+  const contarPor = (nombre, columnas, filtro, destino) => {
+    leerColumnas_(libro.getSheetByName(nombre), columnas).forEach(f => {
+      if (filtro && !filtro(f)) return;
+      const k = normalizar_(f.examen_id);
+      destino[k] = (destino[k] || 0) + 1;
+    });
+  };
+  contarPor('intentos', ['examen_id', 'estado'], f => texto_(f.estado) === 'abierto', enCurso);
+  contarPor('resultados', ['examen_id'], null, resultados);
+  contarPor('preguntas', ['examen_id', 'enunciado'], f => texto_(f.enunciado), preguntas);
+
   return {
     ok: true,
-    examenes: leerTabla_(libro_().getSheetByName('examenes'))
+    examenes: leerTabla_(libro.getSheetByName('examenes'))
       .filter(f => texto_(f.id))
-      .map(f => ({
-        id: texto_(f.id),
-        materia: texto_(f.materia),
-        titulo: texto_(f.titulo),
-        pin: texto_(f.pin),
-        horario: horario_(f.inicio, f.fin),
-        cursos: texto_(f.cursos).split('|').map(c => c.trim()).filter(Boolean),
-        activo: siNo_(f.activo, false)
-      }))
+      .map(f => {
+        const k = normalizar_(f.id);
+        return {
+          id: texto_(f.id),
+          materia: texto_(f.materia),
+          titulo: texto_(f.titulo),
+          pin: texto_(f.pin),
+          horario: horario_(f.inicio, f.fin),
+          inicio: paraFormulario_(f.inicio),
+          fin: paraFormulario_(f.fin),
+          cursos: texto_(f.cursos).split('|').map(c => c.trim()).filter(Boolean),
+          max_salidas: parseInt(f.max_salidas, 10) || 2,
+          mostrar_nota: siNo_(f.mostrar_nota, true),
+          activo: siNo_(f.activo, false),
+          preguntas: preguntas[k] || 0,
+          enCurso: enCurso[k] || 0,
+          resultados: resultados[k] || 0
+        };
+      })
   };
+}
+
+// Crea o edita un examen. { original (id al editar, vacío al crear), id, materia, titulo, cursos, pin,
+// inicio, fin ('aaaa-mm-ddThh:mm' o vacío), max_salidas, mostrar_nota, activo }
+function guardarExamen(d) {
+  const original = texto_(d && d.original);
+  const id = texto_(d && d.id).toLowerCase();
+  const errores = [];
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) errores.push('El id va en minúsculas, sin espacios ni tildes, con guiones (ej.: redes1-parcial1).');
+  if (!texto_(d.materia)) errores.push('Falta la materia.');
+  if (!texto_(d.titulo)) errores.push('Falta el título.');
+  if (!texto_(d.pin)) errores.push('Falta el PIN.');
+  else if (!/^[A-Za-z0-9]{1,30}$/.test(texto_(d.pin))) errores.push('El PIN va solo con números o letras, sin espacios.');
+
+  const cursos = texto_(d.cursos).split('|').map(c => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if (/[,;]/.test(texto_(d.cursos)) && cursos.length < 2) errores.push('Separá los cursos con | (ej.: 5° 1°|5° 2°).');
+  const vistos = {};
+  cursos.forEach(c => {
+    const k = normalizar_(c);
+    if (vistos[k]) errores.push('El curso "' + c + '" está repetido.');
+    vistos[k] = true;
+  });
+
+  let inicio = null;
+  let fin = null;
+  try {
+    inicio = desdeFormulario_(d.inicio);
+    fin = desdeFormulario_(d.fin);
+  } catch (err) {
+    errores.push('Revisá las fechas de inicio y fin.');
+  }
+  if (inicio && fin && inicio.getTime() >= fin.getTime()) errores.push('El inicio tiene que ser anterior al fin.');
+
+  const maxSalidas = parseInt(d.max_salidas, 10);
+  if (!(maxSalidas >= 1 && maxSalidas <= 9)) errores.push('Las salidas permitidas van de 1 a 9.');
+  if (errores.length) return { ok: false, errores: errores };
+
+  return conCandado_(() => {
+    const libro = libro_();
+    const hoja = libro.getSheetByName('examenes');
+    const mapa = encabezados_(hoja, COLUMNAS_EXAMENES);
+    const filas = leerTabla_(hoja);
+    const otro = filas.find(f => normalizar_(f.id) === id && normalizar_(f.id) !== normalizar_(original));
+    if (otro) return { ok: false, errores: ['Ya existe un examen con el id "' + id + '".'] };
+
+    let fila = null;
+    if (original) {
+      const actual = filas.find(f => normalizar_(f.id) === normalizar_(original));
+      if (!actual) return { ok: false, errores: ['No se encontró el examen "' + original + '". Actualizá la lista.'] };
+      fila = actual._fila;
+      if (normalizar_(original) !== id) {
+        // Cambiar el id: solo si nadie lo rindió (si no, se pierde el vínculo con intentos y resultados).
+        const usos = contarIntentosYResultados_(libro, original);
+        if (usos) return { ok: false, errores: ['No se puede cambiar el id: el examen ya tiene intentos o resultados.'] };
+        renombrarPreguntas_(libro, original, id);
+      }
+    }
+
+    const valores = {
+      id: textoPlano_(id),
+      materia: textoPlano_(limpiar_(d.materia, 80)),
+      titulo: textoPlano_(limpiar_(d.titulo, 120)),
+      cursos: textoPlano_(cursos.join('|')),
+      pin: textoPlano_(texto_(d.pin)),
+      inicio: inicio || '',
+      fin: fin || '',
+      max_salidas: maxSalidas,
+      mostrar_nota: d.mostrar_nota ? 'SI' : 'NO',
+      activo: d.activo ? 'SI' : 'NO'
+    };
+    escribirFila_(hoja, mapa, fila, valores);
+    return { ok: true, id: id };
+  });
+}
+
+// Interruptor rápido de `activo`.
+function cambiarActivo(d) {
+  return conCandado_(() => {
+    const hoja = libro_().getSheetByName('examenes');
+    const mapa = encabezados_(hoja, COLUMNAS_EXAMENES);
+    const f = leerTabla_(hoja).find(x => normalizar_(x.id) === normalizar_(d && d.id));
+    if (!f) return { ok: false, mensaje: 'No se encontró el examen. Actualizá la lista.' };
+    hoja.getRange(f._fila, mapa.activo + 1).setValue(d.activo ? 'SI' : 'NO');
+    return { ok: true, activo: Boolean(d.activo) };
+  });
+}
+
+function contarIntentosYResultados_(libro, examenId) {
+  const k = normalizar_(examenId);
+  return ['intentos', 'resultados'].reduce((s, n) => s + leerColumnas_(libro.getSheetByName(n), ['examen_id']).filter(f => normalizar_(f.examen_id) === k).length, 0);
+}
+
+function renombrarPreguntas_(libro, viejo, nuevo) {
+  const hoja = libro.getSheetByName('preguntas');
+  const mapa = encabezados_(hoja, COLUMNAS_PREGUNTAS);
+  leerTabla_(hoja).forEach(f => {
+    if (normalizar_(f.examen_id) === normalizar_(viejo)) hoja.getRange(f._fila, mapa.examen_id + 1).setValue(textoPlano_(nuevo));
+  });
+}
+
+// Date de la hoja → 'aaaa-mm-ddThh:mm' (para <input type="datetime-local">).
+function paraFormulario_(v) {
+  return esFecha_(v) ? Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm") : '';
+}
+
+// 'aaaa-mm-ddThh:mm' → Date en la zona del proyecto (Ushuaia). Vacío → null.
+function desdeFormulario_(t) {
+  const s = texto_(t);
+  if (!s) return null;
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!m) throw new Error('Fecha inválida');
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+}
+
+// ───────────────────────── Preguntas ─────────────────────────
+
+// Preguntas de un examen, ordenadas por n, ya separadas para el formulario.
+function preguntasDe(examenId) {
+  const libro = libro_();
+  const k = normalizar_(examenId);
+  const lista = leerTabla_(libro.getSheetByName('preguntas'))
+    .filter(f => normalizar_(f.examen_id) === k && (texto_(f.enunciado) || texto_(f.opciones)))
+    .map(f => Object.assign({ fila: f._fila, n: parseInt(f.n, 10) || 0 }, desdeHoja_(f)))
+    .sort((a, b) => a.n - b.n);
+  const estado = estadoExamen_(libro, examenId);
+  return { ok: true, preguntas: lista, enCurso: estado.enCurso, resultados: estado.resultados };
+}
+
+// { examenId, fila (al editar) , n, tipo, enunciado, tiempo, grupo, opciones | pares | items }
+function guardarPregunta(d) {
+  const p = preguntaDesdeFormulario_(d);
+  const v = validarPregunta_(p);
+  if (v.errores.length) return { ok: false, errores: v.errores.map(e => e.mensaje) };
+
+  return conCandado_(() => {
+    const libro = libro_();
+    const bloqueo = bloqueoPreguntas_(libro, d.examenId);
+    if (bloqueo) return { ok: false, errores: [bloqueo] };
+    const hoja = libro.getSheetByName('preguntas');
+    const mapa = encabezados_(hoja, COLUMNAS_PREGUNTAS);
+    const propias = filasDelExamen_(hoja, d.examenId);
+
+    if (d.fila) {
+      const actual = propias.find(f => f._fila === Number(d.fila) && parseInt(f.n, 10) === Number(d.n));
+      if (!actual) return { ok: false, errores: ['La pregunta cambió en la hoja. Actualizá la lista.'] };
+      escribirFila_(hoja, mapa, actual._fila, haciaHoja_(p));
+    } else {
+      const n = propias.reduce((m, f) => Math.max(m, parseInt(f.n, 10) || 0), 0) + 1;
+      escribirFila_(hoja, mapa, null, Object.assign({ examen_id: textoPlano_(d.examenId), n: n }, haciaHoja_(p)));
+    }
+    return { ok: true, avisos: v.avisos };
+  });
+}
+
+// Borra una pregunta y renumera las que quedan (1, 2, 3…).
+function borrarPregunta(d) {
+  return conCandado_(() => {
+    const libro = libro_();
+    const bloqueo = bloqueoPreguntas_(libro, d.examenId);
+    if (bloqueo) return { ok: false, mensaje: bloqueo };
+    const hoja = libro.getSheetByName('preguntas');
+    const mapa = encabezados_(hoja, COLUMNAS_PREGUNTAS);
+    const actual = filasDelExamen_(hoja, d.examenId).find(f => f._fila === Number(d.fila) && parseInt(f.n, 10) === Number(d.n));
+    if (!actual) return { ok: false, mensaje: 'La pregunta cambió en la hoja. Actualizá la lista.' };
+    hoja.deleteRow(actual._fila);
+    filasDelExamen_(hoja, d.examenId)
+      .sort((a, b) => (parseInt(a.n, 10) || 0) - (parseInt(b.n, 10) || 0))
+      .forEach((f, i) => {
+        if (parseInt(f.n, 10) !== i + 1) hoja.getRange(f._fila, mapa.n + 1).setValue(i + 1);
+      });
+    return { ok: true };
+  });
+}
+
+// Sube o baja una pregunta: intercambia su n con el de la vecina.
+function moverPregunta(d) {
+  return conCandado_(() => {
+    const libro = libro_();
+    const bloqueo = bloqueoPreguntas_(libro, d.examenId);
+    if (bloqueo) return { ok: false, mensaje: bloqueo };
+    const hoja = libro.getSheetByName('preguntas');
+    const mapa = encabezados_(hoja, COLUMNAS_PREGUNTAS);
+    const propias = filasDelExamen_(hoja, d.examenId).sort((a, b) => (parseInt(a.n, 10) || 0) - (parseInt(b.n, 10) || 0));
+    const i = propias.findIndex(f => f._fila === Number(d.fila) && parseInt(f.n, 10) === Number(d.n));
+    const j = i + (Number(d.paso) < 0 ? -1 : 1);
+    if (i < 0) return { ok: false, mensaje: 'La pregunta cambió en la hoja. Actualizá la lista.' };
+    if (j < 0 || j >= propias.length) return { ok: true };
+    // Se renumera todo en orden (por si había huecos) con las dos intercambiadas.
+    const orden = propias.slice();
+    orden[i] = propias[j];
+    orden[j] = propias[i];
+    orden.forEach((f, k) => {
+      if (parseInt(f.n, 10) !== k + 1) hoja.getRange(f._fila, mapa.n + 1).setValue(k + 1);
+    });
+    return { ok: true };
+  });
+}
+
+function filasDelExamen_(hoja, examenId) {
+  const k = normalizar_(examenId);
+  return leerTabla_(hoja).filter(f => normalizar_(f.examen_id) === k && (texto_(f.enunciado) || texto_(f.opciones)));
+}
+
+function estadoExamen_(libro, examenId) {
+  const k = normalizar_(examenId);
+  return {
+    enCurso: leerColumnas_(libro.getSheetByName('intentos'), ['examen_id', 'estado']).filter(f => normalizar_(f.examen_id) === k && texto_(f.estado) === 'abierto').length,
+    resultados: leerColumnas_(libro.getSheetByName('resultados'), ['examen_id']).filter(f => normalizar_(f.examen_id) === k).length
+  };
+}
+
+// Con alumnos rindiendo, las preguntas no se tocan.
+function bloqueoPreguntas_(libro, examenId) {
+  if (!leerTabla_(libro.getSheetByName('examenes')).some(f => normalizar_(f.id) === normalizar_(examenId))) {
+    return 'No se encontró el examen. Actualizá la lista.';
+  }
+  const n = estadoExamen_(libro, examenId).enCurso;
+  if (!n) return '';
+  return 'Hay ' + n + (n === 1 ? ' alumno rindiendo' : ' alumnos rindiendo') + ' este examen: no se pueden cambiar sus preguntas. ' +
+    'Si quedó alguien sin terminar, cerralo desde la hoja con Evaluaciones → Cerrar abandonados.';
+}
+
+// ───────────────────────── Formato de cada tipo ─────────────────────────
+
+// Fila de la hoja → { tipo, enunciado, tiempo, grupo, opciones | pares | items }
+function desdeHoja_(f) {
+  const tipo = normalizar_(f.tipo);
+  const partes = texto_(f.opciones).split('|').map(s => s.trim()).filter(Boolean);
+  const p = { tipo: tipo, enunciado: texto_(f.enunciado), tiempo: parseInt(f.tiempo_seg, 10) || '', grupo: texto_(f.grupo) };
+  if (tipo === 'mc') {
+    const r = parseInt(f.respuesta, 10);
+    p.opciones = partes.map((texto, i) => ({ texto: texto, correcta: i + 1 === r }));
+  } else if (tipo === 'unir') {
+    p.pares = partes.map(par => {
+      const i = par.indexOf('=');
+      return i > 0 ? { izq: par.slice(0, i).trim(), der: par.slice(i + 1).trim() } : { izq: par, der: '' };
+    });
+  } else {
+    p.items = partes;
+  }
+  return p;
+}
+
+// Pregunta validada → columnas de la hoja.
+function haciaHoja_(p) {
+  let opciones = '';
+  let respuesta = '';
+  if (p.tipo === 'mc') {
+    opciones = p.opciones.map(o => o.texto).join('|');
+    respuesta = p.opciones.findIndex(o => o.correcta) + 1;
+  } else if (p.tipo === 'unir') {
+    opciones = p.pares.map(x => x.izq + '=' + x.der).join('|');
+  } else {
+    opciones = p.items.join('|');
+  }
+  return {
+    grupo: textoPlano_(p.grupo),
+    tipo: p.tipo,
+    enunciado: textoPlano_(p.enunciado),
+    opciones: textoPlano_(opciones),
+    respuesta: respuesta,
+    puntos: 1,
+    tiempo_seg: p.tiempo
+  };
+}
+
+function preguntaDesdeFormulario_(d) {
+  const tipo = normalizar_(d && d.tipo);
+  const p = {
+    tipo: tipo,
+    enunciado: limpiar_(d.enunciado, 1000),
+    tiempo: Number(d.tiempo),
+    grupo: limpiar_(d.grupo, 40)
+  };
+  if (tipo === 'mc') p.opciones = (d.opciones || []).map(o => ({ texto: limpiar_(o.texto, 300), correcta: Boolean(o.correcta) }));
+  else if (tipo === 'unir') p.pares = (d.pares || []).map(x => ({ izq: limpiar_(x.izq, 300), der: limpiar_(x.der, 300) }));
+  else p.items = (d.items || []).map(t => limpiar_(t, 300));
+  return p;
+}
+
+// Reglas de la sección 11.4. Errores: { mensaje, indice? (opción, par o ítem) }. Avisos: textos.
+function validarPregunta_(p) {
+  const errores = [];
+  const avisos = [];
+  const error = (mensaje, indice) => errores.push({ mensaje: mensaje, indice: indice });
+
+  if (TIPOS.indexOf(p.tipo) < 0) {
+    error('Tipo desconocido: usá mc, unir u ordenar.');
+    return { errores: errores, avisos: avisos };
+  }
+  if (!p.enunciado) error('Falta el enunciado.');
+  if (!(Number.isInteger(p.tiempo) && p.tiempo >= 5)) {
+    error('El tiempo va en segundos: un número entero, de 5 o más.');
+  } else {
+    const r = TIEMPOS_SUGERIDOS[p.tipo];
+    if (p.tiempo < r[0] || p.tiempo > r[1]) avisos.push('El tiempo sugerido para ' + p.tipo + ' es de ' + r[0] + ' a ' + r[1] + ' s.');
+  }
+
+  const separadores = (texto, indice, permitirIgual) => {
+    if (texto.indexOf('|') >= 0) error('El texto no puede tener |: es un separador.', indice);
+    if (!permitirIgual && texto.indexOf('=') >= 0) error('El texto no puede tener =: es un separador.', indice);
+  };
+  const repetidos = (textos, etiqueta) => {
+    const vistos = {};
+    textos.forEach((t, i) => {
+      const k = normalizar_(t);
+      if (!k) return;
+      if (vistos[k]) error(etiqueta + ' repetido: "' + t + '".', i);
+      vistos[k] = true;
+    });
+  };
+
+  if (p.tipo === 'mc') {
+    if (p.opciones.length < 2) error('mc necesita 2 opciones o más.');
+    p.opciones.forEach((o, i) => {
+      if (!o.texto) error('Hay una opción vacía.', i);
+      else separadores(o.texto, i);
+    });
+    const correctas = p.opciones.filter(o => o.correcta).length;
+    if (correctas === 0) error('mc sin opción correcta (falta *).');
+    if (correctas > 1) error('mc con más de una opción correcta (va un solo *).');
+    repetidos(p.opciones.map(o => o.texto), 'Texto');
+  } else if (p.tipo === 'unir') {
+    if (p.pares.length < 2) error('unir necesita 2 pares o más.');
+    p.pares.forEach((x, i) => {
+      if (!x.izq || !x.der) error('A un par le falta un lado.', i);
+      separadores(x.izq, i);
+      separadores(x.der, i);
+    });
+    repetidos(p.pares.map(x => x.izq), 'Lado izquierdo');
+    repetidos(p.pares.map(x => x.der), 'Lado derecho');
+  } else {
+    if (p.items.length < 2) error('ordenar necesita 2 ítems o más.');
+    p.items.forEach((t, i) => {
+      if (!t) error('Hay un ítem vacío.', i);
+      else separadores(t, i);
+    });
+    repetidos(p.items, 'Ítem');
+  }
+  return { errores: errores, avisos: avisos };
+}
+
+// ───────────────────────── Carga rápida ─────────────────────────
+//
+//   ## <tipo> <tiempo_seg> [grupo]
+//   Enunciado (primera línea)
+//   mc:       * correcta / - incorrecta
+//   unir:     izquierda = derecha
+//   ordenar:  1. 2. 3. … en el orden correcto
+//   Una línea en blanco separa las preguntas.
+
+function vistaPreviaCarga(d) {
+  const r = leerCarga_(d && d.texto);
+  return {
+    ok: true,
+    preguntas: r.preguntas.map(q => ({
+      linea: q.linea, tipo: q.tipo, tiempo: q.tiempo, grupo: q.grupo, enunciado: q.enunciado,
+      cantidad: (q.opciones || q.pares || q.items || []).length, conError: q.conError
+    })),
+    errores: r.errores,
+    avisos: r.avisos
+  };
+}
+
+function agregarCarga(d) {
+  const r = leerCarga_(d && d.texto);
+  if (!r.preguntas.length) return { ok: false, mensaje: 'No hay preguntas para agregar.' };
+  if (r.errores.length) return { ok: false, mensaje: 'Hay errores: corregilos antes de agregar.' };
+
+  return conCandado_(() => {
+    const libro = libro_();
+    const bloqueo = bloqueoPreguntas_(libro, d.examenId);
+    if (bloqueo) return { ok: false, mensaje: bloqueo };
+    const hoja = libro.getSheetByName('preguntas');
+    const mapa = encabezados_(hoja, COLUMNAS_PREGUNTAS);
+    let n = filasDelExamen_(hoja, d.examenId).reduce((m, f) => Math.max(m, parseInt(f.n, 10) || 0), 0);
+    const desde = n + 1;
+    r.preguntas.forEach(q => {
+      n += 1;
+      escribirFila_(hoja, mapa, null, Object.assign({ examen_id: textoPlano_(d.examenId), n: n }, haciaHoja_(q)));
+    });
+    return { ok: true, agregadas: r.preguntas.length, desde: desde, hasta: n };
+  });
+}
+
+// Texto → preguntas + errores (con el número de línea) + avisos.
+function leerCarga_(texto) {
+  const lineas = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
+  const preguntas = [];
+  const errores = [];
+  const avisos = [];
+  let q = null;
+
+  const cerrar = () => {
+    if (!q) return;
+    armarDesdeCarga_(q, errores, avisos);
+    preguntas.push(q);
+    q = null;
+  };
+
+  lineas.forEach((crudo, i) => {
+    const linea = i + 1;
+    const t = crudo.trim();
+    if (!t) return;
+    if (t.charAt(0) === '#') {
+      cerrar();
+      q = { linea: linea, enunciado: '', entradas: [], erroresPropios: [] };
+      const m = t.match(/^##\s*(\S*)\s*(\S*)\s*(.*)$/);
+      if (!m || !m[1]) {
+        q.tipo = '';
+        q.erroresPropios.push({ linea: linea, mensaje: 'El encabezado va así: ## tipo segundos (ej.: ## mc 40).' });
+        return;
+      }
+      q.tipo = m[1].toLowerCase();
+      q.grupo = m[3].trim();
+      if (TIPOS.indexOf(q.tipo) < 0) q.erroresPropios.push({ linea: linea, mensaje: 'Tipo "' + m[1] + '" desconocido: usá mc, unir u ordenar.' });
+      if (!/^\d+$/.test(m[2])) {
+        q.tiempo = NaN;
+        q.erroresPropios.push({ linea: linea, mensaje: 'Falta el tiempo en segundos (ej.: ## ' + (q.tipo || 'mc') + ' 40).' });
+      } else {
+        q.tiempo = Number(m[2]);
+      }
+      return;
+    }
+    if (!q) {
+      errores.push({ linea: linea, mensaje: 'Falta el encabezado (## tipo segundos) antes de esta línea.' });
+      return;
+    }
+    if (!q.enunciado) {
+      q.enunciado = t;
+      // Si la primera línea parece una opción, seguramente falta el enunciado.
+      const pareceOpcion = (q.tipo === 'mc' && /^[*-]\s/.test(t)) || (q.tipo === 'ordenar' && /^\d+\s*[.)]\s/.test(t)) ||
+        (q.tipo === 'unir' && /\s=\s/.test(t));
+      if (pareceOpcion) q.erroresPropios.push({ linea: linea, mensaje: 'Esta línea parece una opción: la primera línea después del ## es el enunciado.' });
+      return;
+    }
+    q.entradas.push({ linea: linea, texto: t });
+  });
+  cerrar();
+  errores.sort((a, b) => a.linea - b.linea);
+  return { preguntas: preguntas, errores: errores, avisos: avisos };
+}
+
+function armarDesdeCarga_(q, errores, avisos) {
+  const antes = errores.length;
+  q.erroresPropios.forEach(e => errores.push(e));
+  const lineasDe = [];  // índice de opción/par/ítem → línea
+
+  if (q.tipo === 'mc') {
+    q.opciones = [];
+    q.entradas.forEach(e => {
+      const m = e.texto.match(/^([*-])\s*(.*)$/);
+      if (!m) {
+        errores.push({ linea: e.linea, mensaje: 'En mc cada opción empieza con * (la correcta) o - (las incorrectas).' });
+        return;
+      }
+      q.opciones.push({ texto: m[2].trim(), correcta: m[1] === '*' });
+      lineasDe.push(e.linea);
+    });
+  } else if (q.tipo === 'unir') {
+    q.pares = [];
+    q.entradas.forEach(e => {
+      const partes = e.texto.split('=');
+      if (partes.length < 2) {
+        errores.push({ linea: e.linea, mensaje: 'En unir cada par va así: izquierda = derecha.' });
+        return;
+      }
+      if (partes.length > 2) {
+        errores.push({ linea: e.linea, mensaje: 'El par tiene más de un =: el texto no puede tener =.' });
+        return;
+      }
+      q.pares.push({ izq: partes[0].trim(), der: partes[1].trim() });
+      lineasDe.push(e.linea);
+    });
+  } else if (q.tipo === 'ordenar') {
+    q.items = [];
+    q.entradas.forEach(e => {
+      const m = e.texto.match(/^(\d+)\s*[.)]\s*(.*)$/);
+      if (!m) {
+        errores.push({ linea: e.linea, mensaje: 'En ordenar cada ítem va numerado: 1. texto' });
+        return;
+      }
+      const esperado = q.items.length + 1;
+      if (Number(m[1]) !== esperado) errores.push({ linea: e.linea, mensaje: 'El número debería ser ' + esperado + '.' });
+      q.items.push(m[2].trim());
+      lineasDe.push(e.linea);
+    });
+  }
+
+  if (!q.enunciado && TIPOS.indexOf(q.tipo) >= 0) errores.push({ linea: q.linea, mensaje: 'Falta el enunciado (la línea siguiente al ##).' });
+  if (TIPOS.indexOf(q.tipo) >= 0 && !isNaN(q.tiempo)) {
+    const v = validarPregunta_(q);
+    v.errores.forEach(e => {
+      if (e.mensaje === 'Falta el enunciado.') return; // ya avisado arriba
+      errores.push({ linea: e.indice !== undefined && lineasDe[e.indice] ? lineasDe[e.indice] : q.linea, mensaje: e.mensaje });
+    });
+    v.avisos.forEach(a => avisos.push({ linea: q.linea, mensaje: a }));
+  }
+  q.conError = errores.length > antes;
+  delete q.entradas;
+  delete q.erroresPropios;
+}
+
+// ───────────────────────── Escritura ─────────────────────────
+
+// Escribe las columnas de `valores` (por nombre). Sin fila: agrega una al final.
+function escribirFila_(hoja, mapa, fila, valores) {
+  if (!fila) {
+    const nueva = new Array(hoja.getLastColumn()).fill('');
+    Object.keys(valores).forEach(c => { if (tiene_(mapa, c)) nueva[mapa[c]] = valores[c]; });
+    hoja.appendRow(nueva);
+    return hoja.getLastRow();
+  }
+  Object.keys(valores).forEach(c => {
+    if (tiene_(mapa, c)) hoja.getRange(fila, mapa[c] + 1).setValue(valores[c]);
+  });
+  return fila;
+}
+
+function conCandado_(fn) {
+  const candado = LockService.getScriptLock();
+  candado.waitLock(ESPERA_CANDADO_MS);
+  try {
+    const r = fn();
+    SpreadsheetApp.flush();
+    return r;
+  } finally {
+    candado.releaseLock();
+  }
+}
+
+function tiene_(obj, clave) {
+  return Object.prototype.hasOwnProperty.call(obj, clave);
 }
 
 // "lun 30/11 · 10:30–11:30" (o con las dos fechas, si son días distintos).
@@ -262,14 +826,31 @@ function encabezados_(hoja, requeridos) {
   return mapa;
 }
 
+// Toda la pestaña como objetos { encabezado: valor, _fila }.
 function leerTabla_(hoja) {
   const valores = hoja.getDataRange().getValues();
   const encabezados = (valores.shift() || []).map(h => String(h).trim().toLowerCase());
-  return valores.map(fila => {
-    const obj = {};
-    encabezados.forEach((h, j) => { if (h && !(h in obj)) obj[h] = fila[j]; });
+  return valores.map((fila, i) => {
+    const obj = { _fila: i + 2 };
+    encabezados.forEach((h, j) => { if (h && !tiene_(obj, h)) obj[h] = fila[j]; });
     return obj;
   });
+}
+
+// Solo algunas columnas (para no leer el JSON de `intentos` cuando no hace falta).
+function leerColumnas_(hoja, columnas) {
+  const mapa = encabezados_(hoja, columnas);
+  const ultima = hoja.getLastRow();
+  if (ultima < 2) return [];
+  const datos = {};
+  columnas.forEach(c => { datos[c] = hoja.getRange(2, mapa[c] + 1, ultima - 1, 1).getValues(); });
+  const filas = [];
+  for (let i = 0; i < ultima - 1; i++) {
+    const obj = { _fila: i + 2 };
+    columnas.forEach(c => { obj[c] = datos[c][i][0]; });
+    filas.push(obj);
+  }
+  return filas;
 }
 
 // ───────────────────────── Utilidades (iguales a las del script del alumno) ─────────────────────────

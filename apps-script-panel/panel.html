@@ -36,7 +36,7 @@
 
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    h1, h2, p, ul, table { margin: 0; }
+    h1, h2, h3, p, ul, ol, table { margin: 0; }
 
     body {
       margin: 0;
@@ -49,7 +49,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .contenedor { max-width: 76rem; margin: 0 auto; padding: 0 1rem 2rem; }
+    .contenedor { max-width: 76rem; margin: 0 auto; padding: 0 1rem 6rem; }
 
     .solo-lector {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -85,9 +85,10 @@
       background: none; border: 0; cursor: pointer;
     }
     .estado-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--si); }
-    .estado-vivo.es-pausa::before { background: var(--borde-ctl); }
+    .estado-vivo.es-pausa::before, .estado-vivo.es-quieto::before { background: var(--borde-ctl); }
     .estado-vivo.es-error { color: var(--no); }
     .estado-vivo.es-error::before { background: var(--no); }
+    .estado-vivo.es-quieto { cursor: default; }
 
     /* ───── Controles ───── */
 
@@ -96,28 +97,40 @@
       min-height: var(--tactil); padding: 0.5rem 1rem;
       font: inherit; font-weight: 600;
       border-radius: var(--radio); border: 1px solid transparent;
-      cursor: pointer; touch-action: manipulation;
+      cursor: pointer; touch-action: manipulation; white-space: nowrap;
     }
     .boton-primario { background: var(--acento); color: var(--superficie); }
     .boton-primario:hover:not(:disabled), .boton-primario:active:not(:disabled) { background: var(--acento-osc); }
     .boton-secundario { background: var(--superficie); color: var(--tinta); border-color: var(--borde-ctl); }
-    .boton-secundario:hover { background: var(--suave); }
+    .boton-secundario:hover:not(:disabled) { background: var(--suave); }
+    .boton-peligro { background: var(--no); color: var(--superficie); }
     .boton-chico { min-height: 44px; padding: 0.375rem 0.875rem; font-size: 0.9375rem; }
-    .boton:disabled { background: var(--suave); color: var(--sec); border-color: var(--borde-ctl); cursor: not-allowed; }
+    .boton-ancho { width: 100%; }
+    .boton:disabled { background: color-mix(in srgb, var(--acento) 40%, var(--superficie)); color: var(--superficie); border-color: transparent; cursor: not-allowed; }
+    .boton-secundario:disabled { background: var(--suave); color: var(--sec); border-color: var(--borde-ctl); }
     .enlace {
       min-height: 44px; min-width: 44px; padding: 0 0.25rem;
       font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--acento);
       background: none; border: 0; cursor: pointer;
     }
-    .enlace:hover { text-decoration: underline; }
+    .enlace:hover:not(:disabled) { text-decoration: underline; }
+    .enlace:disabled { color: var(--borde-ctl); cursor: not-allowed; }
+    .enlace-peligro { color: var(--no); }
+    .icono {
+      display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+      font: inherit; font-size: 1.0625rem; font-weight: 600; color: var(--tinta);
+      background: var(--superficie); border: 1px solid var(--borde-ctl); border-radius: 8px; cursor: pointer;
+    }
+    .icono:disabled { opacity: 0.35; cursor: not-allowed; }
 
     .campo { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
-    .campo input, select {
+    .campo input, .campo textarea, select {
       width: 100%; min-height: var(--tactil); padding: 0.625rem 0.875rem;
       font: inherit; font-size: max(1rem, 16px);
       color: var(--tinta); background: var(--superficie);
       border: 1px solid var(--borde-ctl); border-radius: var(--radio);
     }
+    .campo textarea { min-height: 5.5rem; resize: vertical; line-height: 1.45; }
     select {
       appearance: none; padding-right: 2.5rem;
       background-image:
@@ -126,10 +139,19 @@
       background-position: right 1.125rem center, right 0.75rem center;
       background-size: 0.375rem 0.375rem; background-repeat: no-repeat;
     }
-    .campo input:focus-visible, select:focus-visible { border-color: var(--acento); }
+    .campo input:focus-visible, .campo textarea:focus-visible, select:focus-visible { border-color: var(--acento); }
+    .campo input:disabled { background: var(--suave); color: var(--sec); }
+    .casilla { display: flex; align-items: center; gap: 0.75rem; min-height: var(--tactil); font-weight: 600; cursor: pointer; }
+    .casilla input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--acento); }
 
     .error { color: var(--no); font-weight: 600; }
     .ayuda { font-size: 0.8125rem; color: var(--sec); }
+    .lista-errores { margin: 0; padding: 0.75rem 1rem 0.75rem 2rem; background: var(--no-bg); color: var(--no); border-radius: var(--radio); font-size: 0.9375rem; font-weight: 600; }
+    .lista-avisos { margin: 0; padding: 0.75rem 1rem 0.75rem 2rem; background: var(--pen-bg); color: var(--pen); border-radius: var(--radio); font-size: 0.9375rem; font-weight: 600; }
+    .banner { padding: 0.75rem 1rem; border-radius: var(--radio); font-size: 0.9375rem; font-weight: 600; }
+    .banner-bloqueo { background: var(--no-bg); color: var(--no); }
+    .banner-aviso { background: var(--pen-bg); color: var(--pen); }
+    .banner-ok { background: var(--si-bg); color: var(--si); }
 
     /* ───── Vistas ───── */
 
@@ -140,31 +162,11 @@
     .config { display: flex; flex-direction: column; gap: 1.25rem; max-width: 32rem; }
     .config h1 { font-family: var(--titulos); font-size: 1.5rem; font-weight: 600; }
     .config form { display: flex; flex-direction: column; gap: 1rem; }
-    .config-caja { padding: 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta); }
+    .caja { padding: 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta); }
 
-    /* ───── En vivo ───── */
-
-    .controles { display: flex; flex-direction: column; gap: 0.75rem; }
-    .buscar { display: none; }
-
-    .examen-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
-    .examen-titulo { font-family: var(--titulos); font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
-    .examen-datos { margin-top: 0.25rem; font-size: 0.875rem; color: var(--sec); }
-
-    .chip {
-      display: inline-flex; align-items: center; white-space: nowrap;
-      padding: 0.125rem 0.625rem; border-radius: 999px;
-      font-size: 0.8125rem; font-weight: 600;
-    }
-    .chip-en_curso, .chip-activo { background: var(--acento-bg); color: var(--acento); }
-    .chip-entregado { background: var(--si-bg); color: var(--si); }
-    .chip-salidas { background: var(--no-bg); color: var(--no); }
-    .chip-salio { background: var(--pen-bg); color: var(--pen); }
-    .chip-abandonado, .chip-inactivo { background: var(--suave); color: var(--sec); }
-
-    /* Pastillas de curso sobre --suave */
+    /* Pestañas tipo píldora sobre --suave */
     .pildoras {
-      display: flex; gap: 0.25rem; margin-top: 1rem; padding: 0.25rem;
+      display: flex; gap: 0.25rem; padding: 0.25rem;
       background: var(--suave); border-radius: 12px; overflow-x: auto;
     }
     .pildora {
@@ -173,18 +175,36 @@
       background: transparent; border: 0; border-radius: 9px; cursor: pointer; white-space: nowrap;
     }
     .pildora:hover { color: var(--tinta); }
-    .pildora[aria-pressed="true"] {
+    .pildora[aria-pressed="true"], .pildora[aria-selected="true"] {
       background: var(--superficie); color: var(--tinta);
       box-shadow: 0 1px 2px color-mix(in srgb, var(--tinta) 14%, transparent);
     }
     .pildora-n { margin-left: 0.25rem; font-family: var(--mono); font-weight: 500; color: var(--sec); }
-    @media (min-width: 900px) { .pildoras { display: inline-flex; } .pildora { flex: 0 0 auto; } }
+    .pestanas { margin-bottom: 1rem; }
+
+    .controles { display: flex; flex-direction: column; gap: 0.75rem; }
+    .buscar { display: none; }
+    .cursos { margin-top: 1rem; }
+
+    .encabezado-vista { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
+    .titulo-vista { font-family: var(--titulos); font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
+    .datos-vista { margin-top: 0.25rem; font-size: 0.875rem; color: var(--sec); }
+    .acciones-vista { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
+
+    .chip {
+      display: inline-flex; align-items: center; white-space: nowrap;
+      padding: 0.125rem 0.625rem; border-radius: 999px;
+      font-size: 0.8125rem; font-weight: 600;
+    }
+    .chip-en_curso, .chip-activo, .chip-tipo { background: var(--acento-bg); color: var(--acento); }
+    .chip-entregado { background: var(--si-bg); color: var(--si); }
+    .chip-salidas { background: var(--no-bg); color: var(--no); }
+    .chip-salio, .chip-grupo { background: var(--pen-bg); color: var(--pen); }
+    .chip-abandonado, .chip-inactivo { background: var(--suave); color: var(--sec); }
+    .chip-tipo { font-family: var(--mono); }
 
     .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 1rem; }
-    .kpi {
-      padding: 0.5rem 0.625rem 0.625rem; background: var(--superficie);
-      border: 1px solid var(--borde); border-radius: 12px; min-width: 0;
-    }
+    .kpi { padding: 0.5rem 0.625rem 0.625rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; min-width: 0; }
     .kpi-etiqueta { font-size: 0.75rem; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .kpi-valor { font-family: var(--titulos); font-size: 1.625rem; font-weight: 600; line-height: 1.1; }
     .kpi-en_curso .kpi-valor { color: var(--acento); }
@@ -237,35 +257,157 @@
     .tabla tr.es-salida-nueva td:first-child { box-shadow: inset 4px 0 0 var(--pen); }
     .nota-baja { color: var(--no); }
 
+    /* ───── Exámenes ───── */
+
+    .examenes { list-style: none; padding: 0; margin-top: 1rem; display: grid; gap: 0.625rem; }
+    .examen {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; align-items: start;
+      padding: 0.875rem 1rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
+    }
+    .examen-titulo { font-family: var(--titulos); font-size: 1.0625rem; font-weight: 600; }
+    .examen-datos, .examen-cuentas { grid-column: 1 / -1; font-size: 0.875rem; color: var(--sec); }
+    .examen-datos .mono { font-family: var(--mono); color: var(--tinta); }
+    .examen-acciones { grid-column: 1 / -1; display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+
+    /* Enlace para los alumnos */
+    .enlace-fila { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; min-width: 0; margin-top: 0.25rem; }
+    .enlace-url {
+      flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      font-family: var(--mono); font-size: 0.8125rem; color: var(--acento);
+    }
+    /* PIN tapado: se ve unos segundos con "Ver" */
+    .pin-fila { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--sec); }
+    .pin-valor { min-width: 3.5rem; font-family: var(--mono); font-weight: 600; letter-spacing: 0.12em; color: var(--tinta); }
+    .examen-nuevo { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .examen-nuevo .enlace-fila { margin: 0; }
+    .examen-nuevo .ayuda { color: var(--si); }
+
+    .interruptor {
+      display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0;
+      font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--sec);
+      background: none; border: 0; cursor: pointer;
+    }
+    .interruptor-carril {
+      position: relative; width: 2.75rem; height: 1.5rem; border-radius: 999px;
+      background: var(--borde-ctl); transition: background-color 150ms ease;
+    }
+    .interruptor-carril::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 1.125rem; height: 1.125rem;
+      border-radius: 50%; background: var(--superficie); transition: transform 150ms ease;
+    }
+    .interruptor[aria-checked="true"] { color: var(--acento); }
+    .interruptor[aria-checked="true"] .interruptor-carril { background: var(--acento); }
+    .interruptor[aria-checked="true"] .interruptor-carril::after { transform: translateX(1.25rem); }
+
+    .formulario-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem 0.75rem; }
+    .formulario-grilla > .ancho { grid-column: 1 / -1; }
+
+    /* ───── Preguntas ───── */
+
+    .preguntas { list-style: none; padding: 0; margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .pregunta {
+      display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.25rem 0.625rem; align-items: center;
+      padding: 0.625rem 0.625rem 0.5rem 0.875rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
+    }
+    .pregunta-n { grid-column: 1; grid-row: 1; font-family: var(--mono); font-weight: 600; color: var(--sec); }
+    .pregunta-texto { grid-column: 2; grid-row: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .pregunta-meta { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; font-family: var(--mono); font-size: 0.8125rem; color: var(--sec); }
+    .pregunta-acciones { grid-column: 1 / -1; grid-row: 3; display: flex; gap: 0.25rem; align-items: center; justify-content: flex-end; }
+    @media (min-width: 700px) {
+      .pregunta { grid-template-columns: 2rem minmax(0, 1fr) auto; }
+      .pregunta-acciones { grid-column: 3; grid-row: 1 / 3; }
+    }
+
+    /* Editor de opciones / pares / ítems */
+    .editor { display: flex; flex-direction: column; gap: 0.5rem; }
+    .editor-fila { display: flex; align-items: center; gap: 0.5rem; }
+    .editor-fila input[type="text"] {
+      flex: 1; min-width: 0; min-height: var(--tactil); padding: 0.5rem 0.75rem;
+      font: inherit; font-size: max(1rem, 16px); color: var(--tinta);
+      background: var(--superficie); border: 1px solid var(--borde-ctl); border-radius: var(--radio);
+    }
+    .editor-fila input[type="radio"] { width: 1.375rem; height: 1.375rem; margin: 0 0.25rem; accent-color: var(--acento); flex: none; }
+    .editor-fila .igual { font-family: var(--mono); color: var(--sec); }
+    .editor-fila .num { width: 1.5rem; text-align: right; font-family: var(--mono); font-weight: 600; color: var(--acento); }
+    .editor-correcta { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+
+    /* Vista previa como la ve el alumno */
+    .previa { padding: 1rem; background: var(--fondo); border: 1px dashed var(--borde-ctl); border-radius: var(--radio-tarjeta); }
+    .previa-etiqueta { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--acento); }
+    .previa-enunciado { margin: 0.375rem 0 0.75rem; font-family: var(--titulos); font-size: 1.125rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .previa-lista { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.375rem; }
+    .previa-op {
+      display: flex; align-items: center; gap: 0.625rem; padding: 0.5rem 0.75rem;
+      background: var(--superficie); border: 1.5px solid var(--borde-ctl); border-radius: var(--radio); font-size: 0.9375rem; overflow-wrap: anywhere;
+    }
+    .previa-op .marca-radio { flex: none; width: 1rem; height: 1rem; border: 2px solid var(--borde-ctl); border-radius: 50%; }
+    .previa-op .num { font-family: var(--mono); font-weight: 600; color: var(--acento); }
+    .previa-unir { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem 1.5rem; }
+    .previa-nota { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--sec); }
+
+    /* ───── Carga rápida ───── */
+
+    .carga-texto {
+      width: 100%; min-height: 16rem; padding: 0.75rem 0.875rem; resize: vertical;
+      font-family: var(--mono); font-size: max(0.9375rem, 16px); line-height: 1.5; color: var(--tinta);
+      background: var(--superficie); border: 1px solid var(--borde-ctl); border-radius: var(--radio);
+    }
+    .carga-texto:focus-visible { border-color: var(--acento); }
+    details.formato { margin-top: 0.5rem; font-size: 0.875rem; color: var(--sec); }
+    details.formato summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--acento); cursor: pointer; }
+    details.formato pre { margin: 0.25rem 0 0; padding: 0.75rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); font-family: var(--mono); font-size: 0.8125rem; white-space: pre-wrap; color: var(--tinta); }
+    .previa-carga { list-style: none; padding: 0; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.375rem; }
+    .previa-carga li {
+      display: flex; align-items: center; gap: 0.625rem; min-height: 44px; padding: 0.375rem 0.75rem;
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); font-size: 0.9375rem;
+    }
+    .previa-carga .texto { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .previa-carga .seg { font-family: var(--mono); font-size: 0.8125rem; color: var(--sec); white-space: nowrap; }
+    .previa-carga li.es-error .texto, .previa-carga li.es-aviso .texto { white-space: normal; overflow: visible; }
+    .previa-carga li.es-error { background: var(--no-bg); border-color: transparent; color: var(--no); font-weight: 600; }
+    .previa-carga li.es-aviso { background: var(--pen-bg); border-color: transparent; color: var(--pen); font-weight: 600; }
+    .previa-carga .linea { flex: none; font-family: var(--mono); font-size: 0.8125rem; }
+    .pie-fijo {
+      position: sticky; bottom: 0; margin: 1rem -1rem 0; padding: 0.75rem 1rem;
+      background: var(--superficie); border-top: 1px solid var(--borde);
+    }
+
     @media (min-width: 900px) {
       .contenedor { padding: 0 2rem 2rem; }
       .marca-barra { margin-bottom: 1.5rem; padding: 0.5rem max(2rem, calc((100% - 76rem) / 2 + 2rem)); }
+      .pestanas { display: inline-flex; }
+      .pildora { flex: 0 0 auto; }
+      .cursos { display: inline-flex; }
       .controles { flex-direction: row; align-items: flex-end; gap: 1rem; }
       .controles .campo { width: 18rem; }
       .buscar { display: flex; flex: 1; max-width: 22rem; }
-      .examen-titulo { font-size: 1.875rem; }
+      .titulo-vista { font-size: 1.875rem; }
       .kpis { gap: 1rem; }
       .kpi { padding: 1rem 1.125rem; }
       .kpi-valor { font-size: 2rem; }
       .kpi-corto { display: none; }
       .kpi-largo { display: inline; }
-      .lista, .lista + .vacio { display: none; }
+      .lista { display: none; }
       .tabla-caja { display: block; }
+      .examenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pie-fijo { position: static; margin: 1rem 0 0; padding: 0; background: none; border: 0; }
+      .pie-fijo .boton { width: auto; }
     }
 
-    /* ───── Corregir datos: hoja desde abajo en el celu ───── */
+    /* ───── Diálogos: hoja desde abajo en el celu ───── */
 
     dialog {
-      width: 100%; max-width: 100%; margin: auto 0 0; padding: 1.25rem 1rem max(1rem, env(safe-area-inset-bottom));
+      width: 100%; max-width: 100%; max-height: 92vh; margin: auto 0 0; padding: 1.25rem 1rem max(1rem, env(safe-area-inset-bottom));
       color: var(--tinta); background: var(--superficie);
-      border: 0; border-radius: 18px 18px 0 0;
+      border: 0; border-radius: 18px 18px 0 0; overflow: auto;
     }
     dialog::backdrop { background: color-mix(in srgb, var(--tinta) 40%, transparent); }
-    dialog form { display: flex; flex-direction: column; gap: 0.875rem; }
+    dialog form, .dialogo-cuerpo { display: flex; flex-direction: column; gap: 0.875rem; }
     dialog h2 { font-family: var(--titulos); font-size: 1.25rem; font-weight: 600; }
     .dialogo-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.25rem; }
     @media (min-width: 600px) {
-      dialog { width: min(28rem, calc(100% - 2rem)); margin: auto; border: 1px solid var(--borde); border-radius: var(--radio-tarjeta); padding: 1.5rem; }
+      dialog { width: min(32rem, calc(100% - 2rem)); margin: auto; border: 1px solid var(--borde); border-radius: var(--radio-tarjeta); padding: 1.5rem; }
+      dialog.ancho { width: min(46rem, calc(100% - 2rem)); }
     }
 
     .cargando {
@@ -274,7 +416,10 @@
       animation: girar 0.9s linear infinite;
     }
     @keyframes girar { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .cargando { animation: none; border-color: var(--acento); } }
+    @media (prefers-reduced-motion: reduce) {
+      .cargando { animation: none; border-color: var(--acento); }
+      .interruptor-carril, .interruptor-carril::after { transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -294,7 +439,7 @@
     <!-- Primera vez: ID de la hoja -->
     <section id="v-config" class="vista config" hidden>
       <h1>Configurar el panel</h1>
-      <div class="config-caja">
+      <div class="caja">
         <form id="form-config" novalidate>
           <p>Abrí la hoja <strong>"Evaluaciones - Resultados"</strong>, copiá la dirección que aparece en la barra del navegador y pegala acá.</p>
           <div class="campo">
@@ -308,55 +453,120 @@
       </div>
     </section>
 
-    <!-- En vivo -->
     <section id="v-panel" class="vista" hidden>
-      <h1 class="solo-lector">En vivo</h1>
+      <div class="pildoras pestanas" role="tablist" aria-label="Vista">
+        <button class="pildora" role="tab" type="button" data-tab="vivo" aria-controls="t-vivo">En vivo</button>
+        <button class="pildora" role="tab" type="button" data-tab="examenes" aria-controls="t-examenes">Exámenes</button>
+        <button class="pildora" role="tab" type="button" data-tab="preguntas" aria-controls="t-preguntas">Preguntas</button>
+        <button class="pildora" role="tab" type="button" data-tab="carga" aria-controls="t-carga">Carga</button>
+      </div>
 
-      <div class="controles">
+      <div id="controles" class="controles">
         <div class="campo">
           <label for="examen" class="etiqueta-chica">Examen</label>
           <select id="examen"></select>
         </div>
-        <div class="campo buscar">
+        <div id="campo-buscar" class="campo buscar">
           <label for="buscar" class="etiqueta-chica">Buscar estudiante</label>
           <input id="buscar" type="search" placeholder="Apellido o nombre" autocomplete="off">
         </div>
       </div>
+      <p id="sin-examenes" class="vacio" hidden>Todavía no hay exámenes. Crealo en la pestaña Exámenes.</p>
 
-      <div class="examen-cabecera">
-        <div>
-          <p id="examen-titulo" class="examen-titulo"></p>
-          <p id="examen-datos" class="examen-datos"></p>
+      <!-- ───── En vivo ───── -->
+      <div id="t-vivo" class="tab" role="tabpanel">
+        <div class="encabezado-vista">
+          <div>
+            <h1 id="examen-titulo" class="titulo-vista"></h1>
+            <p id="examen-datos" class="datos-vista"></p>
+            <div id="examen-pin"></div>
+          </div>
+          <div class="acciones-vista">
+            <button id="copiar-enlace" class="boton boton-secundario boton-chico" type="button">Copiar enlace</button>
+            <button id="pausa" class="boton boton-secundario boton-chico" type="button" aria-pressed="false">Pausar</button>
+            <button id="activar" class="boton boton-secundario boton-chico" type="button"></button>
+          </div>
         </div>
-        <button id="pausa" class="boton boton-secundario boton-chico" type="button" aria-pressed="false">Pausar</button>
+
+        <div id="cursos" class="pildoras cursos" role="group" aria-label="Curso" hidden></div>
+
+        <div class="kpis" aria-live="polite">
+          <div class="kpi kpi-en_curso"><p class="kpi-etiqueta">En curso</p><p id="k-en_curso" class="kpi-valor">0</p></div>
+          <div class="kpi kpi-entregados"><p class="kpi-etiqueta">Entregados</p><p id="k-entregados" class="kpi-valor">0</p></div>
+          <div class="kpi kpi-salidas"><p class="kpi-etiqueta"><span class="kpi-corto">Por salidas</span><span class="kpi-largo">Cerrados por salidas</span></p><p id="k-salidas" class="kpi-valor">0</p></div>
+          <div class="kpi kpi-promedio"><p class="kpi-etiqueta"><span class="kpi-corto">Promedio</span><span class="kpi-largo">Promedio de los entregados</span></p><p id="k-promedio" class="kpi-valor">—</p></div>
+        </div>
+
+        <ul id="lista" class="lista" aria-label="Alumnos"></ul>
+
+        <div class="tabla-caja">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th scope="col">Estudiante</th><th scope="col">Curso</th><th scope="col">Avance</th><th scope="col">Salidas</th>
+                <th scope="col">Estado</th><th scope="col">Última actividad</th><th scope="col">Nota</th><th scope="col">Código</th>
+                <th scope="col"><span class="solo-lector">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="tabla-cuerpo"></tbody>
+          </table>
+        </div>
+
+        <p id="vacio" class="vacio" hidden>Todavía no entró nadie a este examen.</p>
       </div>
 
-      <div id="cursos" class="pildoras" role="group" aria-label="Curso" hidden></div>
-
-      <div class="kpis" aria-live="polite">
-        <div class="kpi kpi-en_curso"><p class="kpi-etiqueta">En curso</p><p id="k-en_curso" class="kpi-valor">0</p></div>
-        <div class="kpi kpi-entregados"><p class="kpi-etiqueta">Entregados</p><p id="k-entregados" class="kpi-valor">0</p></div>
-        <div class="kpi kpi-salidas"><p class="kpi-etiqueta"><span class="kpi-corto">Por salidas</span><span class="kpi-largo">Cerrados por salidas</span></p><p id="k-salidas" class="kpi-valor">0</p></div>
-        <div class="kpi kpi-promedio"><p class="kpi-etiqueta"><span class="kpi-corto">Promedio</span><span class="kpi-largo">Promedio de los entregados</span></p><p id="k-promedio" class="kpi-valor">—</p></div>
+      <!-- ───── Exámenes ───── -->
+      <div id="t-examenes" class="tab" role="tabpanel" hidden>
+        <div class="encabezado-vista">
+          <h1 class="titulo-vista">Exámenes</h1>
+          <button id="nuevo-examen" class="boton boton-primario boton-chico" type="button">+ Nuevo examen</button>
+        </div>
+        <p class="ayuda" style="margin-top: 0.5rem">Compartí el enlace por Classroom y decí el PIN en el aula.</p>
+        <div id="examen-nuevo" class="banner banner-ok examen-nuevo" role="status" hidden></div>
+        <ul id="lista-examenes" class="examenes" aria-label="Exámenes"></ul>
       </div>
 
-      <ul id="lista" class="lista" aria-label="Alumnos"></ul>
-
-      <div class="tabla-caja">
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Estudiante</th><th scope="col">Curso</th><th scope="col">Avance</th><th scope="col">Salidas</th>
-              <th scope="col">Estado</th><th scope="col">Última actividad</th><th scope="col">Nota</th><th scope="col">Código</th>
-              <th scope="col"><span class="solo-lector">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody id="tabla-cuerpo"></tbody>
-        </table>
+      <!-- ───── Preguntas ───── -->
+      <div id="t-preguntas" class="tab" role="tabpanel" hidden>
+        <div class="encabezado-vista">
+          <div>
+            <h1 class="titulo-vista">Preguntas</h1>
+            <p id="preguntas-datos" class="datos-vista"></p>
+          </div>
+          <button id="nueva-pregunta" class="boton boton-primario boton-chico" type="button">+ Agregar</button>
+        </div>
+        <p id="preguntas-banner" class="banner" hidden></p>
+        <ul id="lista-preguntas" class="preguntas" aria-label="Preguntas"></ul>
+        <p id="preguntas-vacio" class="vacio" hidden>Este examen todavía no tiene preguntas. Agregalas acá o con la Carga rápida.</p>
       </div>
 
-      <p id="vacio" class="vacio" hidden>Todavía no entró nadie a este examen.</p>
-      <p id="sin-examenes" class="vacio" hidden>No hay exámenes en la hoja.</p>
+      <!-- ───── Carga rápida ───── -->
+      <div id="t-carga" class="tab" role="tabpanel" hidden>
+        <p id="carga-banner" class="banner" hidden></p>
+        <div class="campo" style="margin-top: 1rem">
+          <label for="carga-texto" class="etiqueta-chica">Pegá las preguntas</label>
+          <textarea id="carga-texto" class="carga-texto" spellcheck="false" autocapitalize="off"
+                    placeholder="## mc 40&#10;Enunciado de ejemplo&#10;* Opción correcta&#10;- Opción incorrecta&#10;&#10;## unir 75&#10;Enunciado de ejemplo&#10;Izquierda A = Derecha A&#10;Izquierda B = Derecha B&#10;&#10;## ordenar 45&#10;Enunciado de ejemplo&#10;1. Primero&#10;2. Segundo"></textarea>
+        </div>
+        <details class="formato">
+          <summary>Cómo se escribe</summary>
+          <pre>## &lt;tipo&gt; &lt;segundos&gt; [grupo]
+Primera línea: el enunciado.
+mc:       * la correcta  ·  - las incorrectas
+unir:     izquierda = derecha
+ordenar:  1. 2. 3. … en el orden correcto
+Una línea en blanco separa las preguntas.
+Los textos no pueden tener | ni = (son separadores).</pre>
+        </details>
+
+        <p id="carga-resumen" class="etiqueta-chica" style="margin-top: 1rem" aria-live="polite"></p>
+        <ul id="carga-previa" class="previa-carga" aria-label="Vista previa"></ul>
+        <p id="carga-ok" class="banner banner-ok" role="status" hidden></p>
+
+        <div class="pie-fijo">
+          <button id="carga-agregar" class="boton boton-primario boton-ancho" type="button" disabled>Agregar preguntas</button>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -387,6 +597,112 @@
     </form>
   </dialog>
 
+  <!-- Examen: crear / editar -->
+  <dialog id="dlg-examen" aria-labelledby="ex-titulo">
+    <form id="form-examen" novalidate>
+      <h2 id="ex-titulo">Nuevo examen</h2>
+      <div class="formulario-grilla">
+        <div class="campo ancho">
+          <label for="ex-id" class="etiqueta-chica">Id (va en el enlace)</label>
+          <input id="ex-id" type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="redes1-parcial1">
+          <p id="ex-id-ayuda" class="ayuda">En minúsculas, con guiones. Enlace: …/?ev=<span id="ex-id-eco">…</span></p>
+        </div>
+        <div class="campo">
+          <label for="ex-materia" class="etiqueta-chica">Materia</label>
+          <input id="ex-materia" type="text" maxlength="80" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="ex-pin" class="etiqueta-chica">PIN</label>
+          <input id="ex-pin" type="text" maxlength="30" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="campo ancho">
+          <label for="ex-titulo-campo" class="etiqueta-chica">Título</label>
+          <input id="ex-titulo-campo" type="text" maxlength="120" autocomplete="off">
+        </div>
+        <div class="campo ancho">
+          <label for="ex-cursos" class="etiqueta-chica">Cursos</label>
+          <input id="ex-cursos" type="text" maxlength="200" autocomplete="off" placeholder="5° 1°|5° 2°">
+          <p class="ayuda">Separados por |. Vacío: el alumno escribe su curso.</p>
+        </div>
+        <div class="campo">
+          <label for="ex-inicio" class="etiqueta-chica">Inicio</label>
+          <input id="ex-inicio" type="datetime-local">
+        </div>
+        <div class="campo">
+          <label for="ex-fin" class="etiqueta-chica">Fin</label>
+          <input id="ex-fin" type="datetime-local">
+        </div>
+        <div class="campo">
+          <label for="ex-salidas" class="etiqueta-chica">Salidas permitidas</label>
+          <input id="ex-salidas" type="number" min="1" max="9" step="1" inputmode="numeric">
+        </div>
+        <div class="campo"></div>
+        <label class="casilla ancho"><input id="ex-nota" type="checkbox"> Mostrar la nota al alumno</label>
+        <label class="casilla ancho"><input id="ex-activo" type="checkbox"> Activo (se puede empezar)</label>
+      </div>
+      <ul id="ex-errores" class="lista-errores" role="alert" hidden></ul>
+      <div class="dialogo-acciones">
+        <button id="ex-cancelar" class="boton boton-secundario" type="button">Cancelar</button>
+        <button id="ex-guardar" class="boton boton-primario" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Pregunta: agregar / editar -->
+  <dialog id="dlg-pregunta" class="ancho" aria-labelledby="pr-titulo">
+    <form id="form-pregunta" novalidate>
+      <h2 id="pr-titulo">Agregar pregunta</h2>
+      <div id="pr-tipos" class="pildoras" role="group" aria-label="Tipo">
+        <button class="pildora" type="button" data-tipo="mc" aria-pressed="true">mc</button>
+        <button class="pildora" type="button" data-tipo="unir" aria-pressed="false">unir</button>
+        <button class="pildora" type="button" data-tipo="ordenar" aria-pressed="false">ordenar</button>
+      </div>
+      <div class="campo">
+        <label for="pr-enunciado" class="etiqueta-chica">Enunciado</label>
+        <textarea id="pr-enunciado" maxlength="1000"></textarea>
+      </div>
+      <div class="formulario-grilla">
+        <div class="campo">
+          <label for="pr-tiempo" class="etiqueta-chica">Tiempo (segundos)</label>
+          <input id="pr-tiempo" type="number" min="5" step="1" inputmode="numeric">
+          <p id="pr-tiempo-ayuda" class="ayuda"></p>
+        </div>
+        <div class="campo">
+          <label for="pr-grupo" class="etiqueta-chica">Grupo (opcional)</label>
+          <input id="pr-grupo" type="text" maxlength="40" autocomplete="off">
+          <p class="ayuda">Mismo grupo: sale una sola al azar.</p>
+        </div>
+      </div>
+      <div class="campo">
+        <p id="pr-editor-etiqueta" class="etiqueta-chica"></p>
+        <div id="pr-editor" class="editor"></div>
+        <button id="pr-agregar" class="enlace" type="button" style="align-self: flex-start"></button>
+      </div>
+      <div class="campo">
+        <p class="etiqueta-chica">Así lo ve el alumno</p>
+        <div id="pr-previa" class="previa"></div>
+      </div>
+      <ul id="pr-avisos" class="lista-avisos" hidden></ul>
+      <ul id="pr-errores" class="lista-errores" role="alert" hidden></ul>
+      <div class="dialogo-acciones">
+        <button id="pr-cancelar" class="boton boton-secundario" type="button">Cancelar</button>
+        <button id="pr-guardar" class="boton boton-primario" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmar -->
+  <dialog id="dlg-confirmar" aria-labelledby="cf-titulo" aria-describedby="cf-texto">
+    <div class="dialogo-cuerpo">
+      <h2 id="cf-titulo"></h2>
+      <p id="cf-texto"></p>
+      <div class="dialogo-acciones">
+        <button id="cf-no" class="boton boton-secundario" type="button">Cancelar</button>
+        <button id="cf-si" class="boton boton-primario" type="button">Confirmar</button>
+      </div>
+    </div>
+  </dialog>
+
   <p id="anuncio" class="solo-lector" aria-live="assertive"></p>
 
   <script>
@@ -397,14 +713,20 @@
       const RESALTE_MS = 30000;
       const CLAVE_EXAMEN = 'panel.examen';
       const CLAVE_CURSO = 'panel.curso.';
+      const CLAVE_TAB = 'panel.tab';
       const OTROS = '__otros';
       const ETIQUETAS = { en_curso: 'En curso', entregado: 'Entregado', salidas: 'Cerrado por salidas', abandonado: 'Abandonado' };
+      const SUGERIDOS = { mc: [30, 45], unir: [60, 90], ordenar: [45, 60] };
+      const INSTRUCCION = { mc: 'Elegí una opción', unir: 'Tocá uno de cada lado para unirlos', ordenar: 'Usá ↑ ↓ para ordenar' };
+      const URL_ALUMNO = 'https://prof-nkocussi.github.io/evaluaciones-web/';
+      const enlaceDe = id => URL_ALUMNO + '?ev=' + encodeURIComponent(id);
 
       const $ = id => document.getElementById(id);
 
       const estado = {
         examenes: [],
         examen: '',
+        tab: 'vivo',
         curso: 'todos',
         pausado: false,
         pidiendo: false,
@@ -413,7 +735,12 @@
         ultimo: null,            // { r, recibido }
         salidasPrevias: new Map(),
         resaltados: new Map(),
-        corrigiendo: null
+        corrigiendo: null,
+        preguntas: null,         // { preguntas, enCurso, resultados }
+        editandoExamen: null,
+        pregunta: null,          // borrador del formulario
+        cargaEspera: null,
+        cargaUltima: null
       };
 
       // ───── Servidor ─────
@@ -446,6 +773,118 @@
 
       const normalizar = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
       const nota = n => String(n).replace('.', ',');
+      const corto = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+
+      function lista(ul, textos) {
+        ul.textContent = '';
+        textos.forEach(t => ul.appendChild(el('li', '', t)));
+        ul.hidden = !textos.length;
+      }
+
+      // Confirmación con estilo propio (en vez de window.confirm).
+      function confirmar(titulo, texto, si, peligro) {
+        $('cf-titulo').textContent = titulo;
+        $('cf-texto').textContent = texto;
+        $('cf-si').textContent = si || 'Confirmar';
+        $('cf-si').className = 'boton ' + (peligro ? 'boton-peligro' : 'boton-primario');
+        $('dlg-confirmar').showModal();
+        $('cf-no').focus();
+        return new Promise(resolver => {
+          const cerrar = valor => {
+            $('cf-si').removeEventListener('click', alSi);
+            $('cf-no').removeEventListener('click', alNo);
+            $('dlg-confirmar').removeEventListener('cancel', alNo);
+            $('dlg-confirmar').close();
+            resolver(valor);
+          };
+          const alSi = () => cerrar(true);
+          const alNo = () => cerrar(false);
+          $('cf-si').addEventListener('click', alSi);
+          $('cf-no').addEventListener('click', alNo);
+          $('dlg-confirmar').addEventListener('cancel', alNo);
+        });
+      }
+
+      // Copiar al portapapeles (con respaldo para cuando el marco de Google no deja usar navigator.clipboard).
+      async function copiar(texto) {
+        try {
+          await navigator.clipboard.writeText(texto);
+          return true;
+        } catch (e) { /* respaldo */ }
+        const t = document.createElement('textarea');
+        t.value = texto;
+        t.setAttribute('readonly', '');
+        t.style.position = 'fixed';
+        t.style.opacity = '0';
+        document.body.appendChild(t);
+        t.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        t.remove();
+        return ok;
+      }
+
+      async function copiarEnlace(id, boton) {
+        const ok = await copiar(enlaceDe(id));
+        const antes = boton.textContent;
+        boton.textContent = ok ? 'Copiado ✓' : 'No se pudo: mantené apretado el enlace';
+        anunciar(ok ? 'Enlace copiado.' : 'No se pudo copiar. Mantené apretado el enlace para copiarlo.');
+        setTimeout(() => { boton.textContent = antes; }, 2500);
+      }
+
+      // Enlace para los alumnos + "Copiar enlace". Tocar el enlace lo abre en otra pestaña.
+      function filaEnlace(id) {
+        const fila = el('div', 'enlace-fila');
+        const a = el('a', 'enlace-url', enlaceDe(id));
+        a.href = enlaceDe(id);
+        a.target = '_blank';
+        a.rel = 'noopener';
+        const b = el('button', 'boton boton-secundario boton-chico', 'Copiar enlace');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Copiar el enlace de ' + id);
+        b.addEventListener('click', () => copiarEnlace(id, b));
+        fila.append(a, b);
+        return fila;
+      }
+
+      // "PIN ••••" + "Ver": se muestra 10 s y se vuelve a tapar (el panel se usa caminando el aula).
+      function controlPin(pin) {
+        const fila = el('div', 'pin-fila');
+        if (!pin) {
+          fila.appendChild(el('span', '', 'Sin PIN'));
+          return fila;
+        }
+        const valor = el('span', 'pin-valor', '••••');
+        const b = el('button', 'enlace', 'Ver');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Ver el PIN');
+        let espera = null;
+        const tapar = () => {
+          clearTimeout(espera);
+          valor.textContent = '••••';
+          b.textContent = 'Ver';
+          b.setAttribute('aria-label', 'Ver el PIN');
+        };
+        b.addEventListener('click', () => {
+          if (valor.textContent !== '••••') return tapar();
+          valor.textContent = pin;
+          b.textContent = 'Ocultar';
+          b.setAttribute('aria-label', 'Ocultar el PIN');
+          espera = setTimeout(tapar, 10000);
+        });
+        fila.append(el('span', '', 'PIN'), valor, b);
+        return fila;
+      }
+
+      // Estado en la barra para las pestañas que no son En vivo.
+      function estadoBarra(texto, clase) {
+        const ev = $('estado-vivo');
+        ev.classList.remove('es-error', 'es-pausa');
+        ev.classList.toggle('es-quieto', true);
+        if (clase) ev.classList.add(clase);
+        ev.textContent = texto;
+        ev.hidden = !texto;
+      }
 
       // ───── Configuración ─────
 
@@ -457,7 +896,7 @@
           mostrarConfig('No se pudo conectar con el panel. Recargá la página.');
           return;
         }
-        if (c.configurada) cargarExamenes();
+        if (c.configurada) cargarExamenes(true);
         else mostrarConfig(c.mensaje);
       }
 
@@ -475,7 +914,7 @@
         $('config-error').hidden = true;
         try {
           const r = await llamar('guardarHoja', $('hoja').value);
-          if (r.ok) cargarExamenes();
+          if (r.ok) cargarExamenes(true);
           else mostrarConfig(r.mensaje);
         } catch (err) {
           mostrarConfig('No se pudo guardar. Probá de nuevo.');
@@ -484,35 +923,51 @@
         boton.textContent = 'Guardar';
       });
 
-      // ───── Exámenes ─────
+      // ───── Exámenes (lista compartida) ─────
 
-      async function cargarExamenes() {
-        mostrarVista('v-carga');
+      async function cargarExamenes(primeraVez, elegir) {
+        if (primeraVez) mostrarVista('v-carga');
         let r;
         try {
           r = await llamar('examenes');
         } catch (e) {
-          mostrarConfig('No se pudo leer la hoja. Revisá que siga existiendo y pegá de nuevo su URL.');
+          if (primeraVez) mostrarConfig('No se pudo leer la hoja. Revisá que siga existiendo y pegá de nuevo su URL.');
           return;
         }
-        mostrarVista('v-panel');
         estado.examenes = r.examenes || [];
+        if (primeraVez) mostrarVista('v-panel');
+
         const select = $('examen');
         select.textContent = '';
-        $('sin-examenes').hidden = estado.examenes.length > 0;
         estado.examenes.forEach(ex => {
           const o = document.createElement('option');
           o.value = ex.id;
           o.textContent = ex.id + (ex.activo ? '' : ' (inactivo)');
           select.appendChild(o);
         });
+        $('sin-examenes').hidden = estado.examenes.length > 0;
+
         let guardado = null;
         try { guardado = localStorage.getItem(CLAVE_EXAMEN); } catch (e) { /* nada */ }
-        const elegido = estado.examenes.find(ex => ex.id === guardado) || estado.examenes.find(ex => ex.activo) || estado.examenes[0];
+        const buscado = elegir || estado.examen || guardado;
+        const elegido = estado.examenes.find(ex => ex.id === buscado) || estado.examenes.find(ex => ex.activo) || estado.examenes[0];
+        dibujarListaExamenes();
+
+        if (primeraVez) {
+          let tab = 'vivo';
+          try { tab = localStorage.getItem(CLAVE_TAB) || 'vivo'; } catch (e) { /* nada */ }
+          if (!estado.examenes.length) tab = 'examenes';
+          elegirTab(tab, true);
+        }
         if (elegido) {
           select.value = elegido.id;
-          elegirExamen(elegido.id);
+          if (elegido.id !== estado.examen) elegirExamen(elegido.id);
+          else { dibujarCabecera(); refrescarTab(); }
         }
+      }
+
+      function examenActual() {
+        return estado.examenes.find(e => e.id === estado.examen) || null;
       }
 
       function elegirExamen(id) {
@@ -521,35 +976,64 @@
         estado.salidasPrevias = new Map();
         estado.resaltados = new Map();
         estado.curso = 'todos';
+        estado.preguntas = null;
         try {
           localStorage.setItem(CLAVE_EXAMEN, id);
           estado.curso = localStorage.getItem(CLAVE_CURSO + id) || 'todos';
         } catch (e) { /* nada */ }
         $('cursos').hidden = true;
-        dibujarCabecera();
         $('lista').textContent = '';
         $('tabla-cuerpo').textContent = '';
         $('vacio').hidden = true;
-        actualizar();
+        dibujarCabecera();
+        refrescarTab();
       }
 
       function dibujarCabecera() {
-        const ex = estado.examenes.find(e => e.id === estado.examen);
+        const ex = examenActual();
         if (!ex) return;
         $('examen-titulo').textContent = ex.titulo || ex.id;
         const datos = $('examen-datos');
-        datos.textContent = [ex.materia, ex.pin ? 'PIN ' + ex.pin : '', ex.horario].filter(Boolean).join(' · ');
+        datos.textContent = [ex.materia, ex.horario].filter(Boolean).join(' · ');
+        const pin = $('examen-pin');
+        pin.textContent = '';
+        pin.appendChild(controlPin(ex.pin));
         datos.append(' ');
         datos.appendChild(el('span', 'chip ' + (ex.activo ? 'chip-activo' : 'chip-inactivo'), ex.activo ? 'Activo' : 'Inactivo'));
+        $('activar').textContent = ex.activo ? 'Desactivar examen' : 'Activar examen';
       }
 
       $('examen').addEventListener('change', e => elegirExamen(e.target.value));
       $('buscar').addEventListener('input', () => { if (estado.ultimo) dibujarAlumnos(estado.ultimo.r.alumnos); });
 
+      // ───── Pestañas ─────
+
+      function elegirTab(tab, sinRefrescar) {
+        estado.tab = tab;
+        try { localStorage.setItem(CLAVE_TAB, tab); } catch (e) { /* nada */ }
+        document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+        document.querySelectorAll('.tab').forEach(t => { t.hidden = t.id !== 't-' + tab; });
+        $('controles').hidden = tab === 'examenes';
+        $('campo-buscar').hidden = tab !== 'vivo';
+        clearTimeout(estado.temporizador);
+        if (tab === 'vivo') { $('estado-vivo').hidden = false; dibujarTiempos(); }
+        else estadoBarra('', '');
+        if (!sinRefrescar) refrescarTab();
+      }
+
+      document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => elegirTab(b.dataset.tab)));
+
+      function refrescarTab() {
+        if (estado.tab === 'vivo') actualizar();
+        else if (estado.tab === 'preguntas') cargarPreguntas();
+        else if (estado.tab === 'carga') { dibujarBloqueo($('carga-banner')); pedirVistaPrevia(true); }
+        else if (estado.tab === 'examenes') dibujarListaExamenes();
+      }
+
       // ───── En vivo ─────
 
       async function actualizar() {
-        if (estado.pidiendo || !estado.examen) return;
+        if (estado.pidiendo || !estado.examen || estado.tab !== 'vivo') return;
         clearTimeout(estado.temporizador);
         estado.pidiendo = true;
         const examen = estado.examen;
@@ -567,7 +1051,7 @@
 
       function programar() {
         clearTimeout(estado.temporizador);
-        if (!estado.pausado && document.visibilityState === 'visible') {
+        if (!estado.pausado && estado.tab === 'vivo' && document.visibilityState === 'visible') {
           estado.temporizador = setTimeout(actualizar, INTERVALO_MS);
         }
       }
@@ -587,21 +1071,13 @@
           if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
           anunciar('Salida: ' + nuevas.map(a => a.apellido + ', ' + a.nombre).join('; ') + '.');
         }
-
         estado.ultimo = { r: r, recibido: Date.now() };
         dibujarAlumnos(r.alumnos);
       }
 
-      // ───── Cursos ─────
-
-      // Para comparar cursos: sin tildes, espacios ni símbolos ("5° 1°" = "5 1").
+      // Cursos: para comparar, sin tildes, espacios ni símbolos ("5° 1°" = "5 1").
       const claveCurso = t => normalizar(t).replace(/[^a-z0-9]/g, '');
 
-      function examenActual() {
-        return estado.examenes.find(e => e.id === estado.examen) || null;
-      }
-
-      // Los cursos del examen (columna `cursos`) o, si no tiene, los que escribieron los alumnos.
       function gruposDeCurso(alumnos) {
         const ex = examenActual();
         const delExamen = ((ex && ex.cursos) || []).map(c => ({ clave: claveCurso(c), nombre: c }));
@@ -729,8 +1205,8 @@
           : 'Nadie coincide con la búsqueda.';
 
         // Celu: tarjetas
-        const lista = $('lista');
-        lista.textContent = '';
+        const ul = $('lista');
+        ul.textContent = '';
         alumnos.forEach(a => {
           const li = el('li', 'alumno es-' + a.estado + (resaltado(a) ? ' es-salida-nueva' : ''));
           li.append(el('p', 'alumno-nombre', a.apellido + ', ' + a.nombre), chipDe(a));
@@ -748,7 +1224,7 @@
           else meta.appendChild(puntosSalidas(a));
           meta.appendChild(botonCorregir(a));
           li.appendChild(meta);
-          lista.appendChild(li);
+          ul.appendChild(li);
         });
 
         // Compu: tabla
@@ -786,7 +1262,9 @@
         document.querySelectorAll('[data-salio]').forEach(s => {
           s.textContent = 'Salió ' + haceCuanto(ahora - Number(s.dataset.salio));
         });
+        if (estado.tab !== 'vivo') return;
         const ev = $('estado-vivo');
+        ev.classList.remove('es-quieto');
         ev.classList.toggle('es-error', estado.error);
         ev.classList.toggle('es-pausa', estado.pausado && !estado.error);
         if (estado.error) ev.textContent = 'Sin conexión · reintenta en 10 s';
@@ -797,7 +1275,7 @@
 
       setInterval(dibujarTiempos, 1000);
 
-      $('estado-vivo').addEventListener('click', actualizar);
+      $('estado-vivo').addEventListener('click', () => { if (estado.tab === 'vivo') actualizar(); });
 
       $('pausa').addEventListener('click', () => {
         estado.pausado = !estado.pausado;
@@ -808,9 +1286,14 @@
         dibujarTiempos();
       });
 
+      $('activar').addEventListener('click', () => {
+        const ex = examenActual();
+        if (ex) cambiarActivo(ex, !ex.activo);
+      });
+
       // Solo se actualiza mientras la página está visible.
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && !estado.pausado) actualizar();
+        if (document.visibilityState === 'visible' && !estado.pausado && estado.tab === 'vivo') actualizar();
         else clearTimeout(estado.temporizador);
       });
 
@@ -821,23 +1304,21 @@
         $('c-apellido').value = a.apellido;
         $('c-nombre').value = a.nombre;
         $('c-curso').value = a.curso;
-
-        // Si el examen tiene cursos, el curso se elige de un desplegable.
         const ex = examenActual();
         const cursos = (ex && ex.cursos) || [];
-        const lista = $('c-curso-lista');
-        lista.textContent = '';
+        const sel = $('c-curso-lista');
+        sel.textContent = '';
         if (cursos.length) {
           const actual = cursos.find(c => claveCurso(c) === claveCurso(a.curso));
           (actual ? cursos : [a.curso].concat(cursos)).forEach(c => {
             const o = document.createElement('option');
             o.value = c;
             o.textContent = c;
-            lista.appendChild(o);
+            sel.appendChild(o);
           });
-          lista.value = actual || a.curso;
+          sel.value = actual || a.curso;
         }
-        lista.hidden = !cursos.length;
+        sel.hidden = !cursos.length;
         $('c-curso').hidden = cursos.length > 0;
         $('c-curso-etiqueta').htmlFor = cursos.length ? 'c-curso-lista' : 'c-curso';
         $('c-error').hidden = true;
@@ -877,6 +1358,559 @@
         $('dlg').close();
         anunciar('Datos corregidos.');
         actualizar();
+      });
+
+      // ───── Exámenes ─────
+
+      function dibujarListaExamenes() {
+        const ul = $('lista-examenes');
+        ul.textContent = '';
+        estado.examenes.forEach(ex => {
+          const li = el('li', 'examen');
+          li.appendChild(el('p', 'examen-titulo', ex.titulo || ex.id));
+          li.appendChild(interruptor(ex));
+          const datos = el('p', 'examen-datos');
+          datos.append(el('span', 'mono', ex.id), ' · ' + [ex.materia, ex.horario || 'sin horario', ex.cursos.join(' · ')].filter(Boolean).join(' · '));
+          li.appendChild(datos);
+          const cuentas = [ex.preguntas + (ex.preguntas === 1 ? ' pregunta' : ' preguntas')];
+          if (ex.enCurso) cuentas.push(ex.enCurso + ' rindiendo');
+          if (ex.resultados) cuentas.push(ex.resultados + (ex.resultados === 1 ? ' entregado' : ' entregados'));
+          li.appendChild(el('p', 'examen-cuentas', cuentas.join(' · ')));
+          li.appendChild(filaEnlace(ex.id));
+          li.appendChild(controlPin(ex.pin));
+          const acc = el('div', 'examen-acciones');
+          const editar = el('button', 'boton boton-secundario boton-chico', 'Editar');
+          editar.type = 'button';
+          editar.setAttribute('aria-label', 'Editar ' + ex.id);
+          editar.addEventListener('click', () => abrirExamen(ex));
+          const ver = el('button', 'boton boton-secundario boton-chico', 'Preguntas');
+          ver.type = 'button';
+          ver.setAttribute('aria-label', 'Ver las preguntas de ' + ex.id);
+          ver.addEventListener('click', () => { $('examen').value = ex.id; elegirExamen(ex.id); elegirTab('preguntas'); });
+          acc.append(editar, ver);
+          li.appendChild(acc);
+          ul.appendChild(li);
+        });
+        if (!estado.examenes.length) ul.appendChild(el('li', 'vacio', 'Todavía no hay exámenes.'));
+      }
+
+      function interruptor(ex) {
+        const b = el('button', 'interruptor');
+        b.type = 'button';
+        b.setAttribute('role', 'switch');
+        b.setAttribute('aria-checked', String(ex.activo));
+        b.setAttribute('aria-label', 'Activo: ' + ex.id);
+        b.append(el('span', '', ex.activo ? 'Activo' : 'Inactivo'), el('span', 'interruptor-carril'));
+        b.addEventListener('click', () => cambiarActivo(ex, !ex.activo));
+        return b;
+      }
+
+      async function cambiarActivo(ex, activo) {
+        if (!activo) {
+          // El conteo de la lista puede ser viejo: se vuelve a pedir antes de decidir.
+          let enCurso = ex.enCurso;
+          try {
+            const r = await llamar('examenes');
+            const fresco = (r.examenes || []).find(e => e.id === ex.id);
+            if (fresco) enCurso = fresco.enCurso;
+          } catch (e) { /* se usa el que había */ }
+          if (enCurso) {
+            const ok = await confirmar('Desactivar ' + ex.id,
+              'Hay ' + enCurso + ' rindiendo. Pueden terminar, pero si salen no van a poder volver a entrar.', 'Desactivar', true);
+            if (!ok) return;
+          }
+        }
+        estadoBarra('Guardando…');
+        let r;
+        try {
+          r = await llamar('cambiarActivo', { id: ex.id, activo: activo });
+        } catch (e) {
+          r = { ok: false };
+        }
+        if (!r.ok) {
+          estadoBarra('No se pudo guardar', 'es-error');
+          return;
+        }
+        ex.activo = activo;
+        anunciar(ex.id + (activo ? ' activado.' : ' desactivado.'));
+        await cargarExamenes(false);
+        if (estado.tab !== 'vivo') estadoBarra('Guardado');
+      }
+
+      function abrirExamen(ex) {
+        estado.editandoExamen = ex || null;
+        $('ex-titulo').textContent = ex ? 'Editar examen' : 'Nuevo examen';
+        $('ex-id').value = ex ? ex.id : '';
+        $('ex-materia').value = ex ? ex.materia : '';
+        $('ex-titulo-campo').value = ex ? ex.titulo : '';
+        $('ex-cursos').value = ex ? ex.cursos.join('|') : '';
+        $('ex-pin').value = ex ? ex.pin : '';
+        $('ex-inicio').value = ex ? ex.inicio : '';
+        $('ex-fin').value = ex ? ex.fin : '';
+        $('ex-salidas').value = ex ? ex.max_salidas : 2;
+        $('ex-nota').checked = ex ? ex.mostrar_nota : true;
+        $('ex-activo').checked = ex ? ex.activo : false;
+        const bloqueado = Boolean(ex && (ex.enCurso || ex.resultados));
+        $('ex-id').disabled = bloqueado;
+        $('ex-id-ayuda').firstChild.textContent = bloqueado
+          ? 'No se puede cambiar: ya tiene intentos o resultados. Enlace: …/?ev='
+          : 'En minúsculas, con guiones. Enlace: …/?ev=';
+        ecoId();
+        $('ex-errores').hidden = true;
+        $('ex-guardar').disabled = false;
+        $('ex-guardar').textContent = 'Guardar';
+        $('dlg-examen').showModal();
+        (ex ? $('ex-titulo-campo') : $('ex-id')).focus();
+      }
+
+      // El id se escribe como va en el enlace: minúsculas, sin tildes, con guiones.
+      function ecoId() {
+        $('ex-id-eco').textContent = $('ex-id').value || '…';
+      }
+      $('ex-id').addEventListener('input', e => {
+        const limpio = normalizar(e.target.value).replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+        if (limpio !== e.target.value) e.target.value = limpio;
+        ecoId();
+      });
+
+      $('nuevo-examen').addEventListener('click', () => abrirExamen(null));
+      $('ex-cancelar').addEventListener('click', () => $('dlg-examen').close());
+
+      $('form-examen').addEventListener('submit', async e => {
+        e.preventDefault();
+        const original = estado.editandoExamen;
+        const boton = $('ex-guardar');
+        boton.disabled = true;
+        boton.textContent = 'Guardando…';
+        let r;
+        try {
+          r = await llamar('guardarExamen', {
+            original: original ? original.id : '',
+            id: $('ex-id').value, materia: $('ex-materia').value, titulo: $('ex-titulo-campo').value,
+            cursos: $('ex-cursos').value, pin: $('ex-pin').value,
+            inicio: $('ex-inicio').value, fin: $('ex-fin').value,
+            max_salidas: $('ex-salidas').value, mostrar_nota: $('ex-nota').checked, activo: $('ex-activo').checked
+          });
+        } catch (err) {
+          r = { ok: false, errores: ['No se pudo guardar. Probá de nuevo.'] };
+        }
+        boton.disabled = false;
+        boton.textContent = 'Guardar';
+        if (!r.ok) {
+          lista($('ex-errores'), r.errores || ['No se pudo guardar.']);
+          return;
+        }
+        $('dlg-examen').close();
+        anunciar('Examen guardado.');
+        await cargarExamenes(false, r.id);
+        if (estado.tab !== 'vivo') estadoBarra('Guardado');
+
+        // Examen nuevo: el enlace para compartir, arriba de todo.
+        const caja = $('examen-nuevo');
+        caja.textContent = '';
+        if (!original) {
+          const creado = estado.examenes.find(e => e.id === r.id);
+          caja.appendChild(el('p', '', 'Listo: se creó ' + r.id + '. Enlace para los alumnos:'));
+          caja.appendChild(filaEnlace(r.id));
+          caja.appendChild(controlPin(creado ? creado.pin : ''));
+          caja.appendChild(el('p', 'ayuda', 'El PIN decilo en el aula: no lo pongas junto al enlace en Classroom.'));
+          caja.appendChild(el('p', 'ayuda', 'Antes de compartirlo, cargale las preguntas (pestaña Carga) y dejalo activo.'));
+          caja.hidden = false;
+          caja.querySelector('button').focus();
+        } else {
+          caja.hidden = true;
+        }
+      });
+
+      $('copiar-enlace').addEventListener('click', () => { if (estado.examen) copiarEnlace(estado.examen, $('copiar-enlace')); });
+
+      // ───── Preguntas ─────
+
+      function dibujarBloqueo(banner) {
+        const ex = examenActual();
+        const enCurso = estado.preguntas ? estado.preguntas.enCurso : (ex ? ex.enCurso : 0);
+        const resultados = estado.preguntas ? estado.preguntas.resultados : (ex ? ex.resultados : 0);
+        banner.hidden = !(enCurso || resultados);
+        if (enCurso) {
+          banner.className = 'banner banner-bloqueo';
+          banner.textContent = 'Hay ' + enCurso + (enCurso === 1 ? ' alumno rindiendo' : ' alumnos rindiendo') +
+            ': no se pueden cambiar las preguntas. Si quedó alguien sin terminar, cerralo desde la hoja con Evaluaciones → Cerrar abandonados.';
+        } else if (resultados) {
+          banner.className = 'banner banner-aviso';
+          banner.textContent = 'Este examen ya tiene ' + resultados + (resultados === 1 ? ' entregado' : ' entregados') +
+            '. Cambiar las preguntas no cambia esas notas.';
+        }
+        return enCurso > 0;
+      }
+
+      async function cargarPreguntas() {
+        const examen = estado.examen;
+        if (!examen) return;
+        const ex = examenActual();
+        $('preguntas-datos').textContent = ex ? (ex.titulo || ex.id) : '';
+        let r;
+        try {
+          r = await llamar('preguntasDe', examen);
+        } catch (e) {
+          estadoBarra('No se pudo leer', 'es-error');
+          return;
+        }
+        if (examen !== estado.examen) return;
+        estado.preguntas = r;
+        dibujarPreguntas();
+      }
+
+      function dibujarPreguntas() {
+        const r = estado.preguntas;
+        const bloqueado = dibujarBloqueo($('preguntas-banner'));
+        $('nueva-pregunta').disabled = bloqueado;
+        const ul = $('lista-preguntas');
+        ul.textContent = '';
+        $('preguntas-vacio').hidden = r.preguntas.length > 0;
+        r.preguntas.forEach((p, i) => {
+          const li = el('li', 'pregunta');
+          li.appendChild(el('span', 'pregunta-n', p.n));
+          li.appendChild(el('span', 'pregunta-texto', p.enunciado || '(sin enunciado)'));
+          const acc = el('div', 'pregunta-acciones');
+          const boton = (texto, etiqueta, accion, deshabilitado, clase) => {
+            const b = el('button', clase || 'icono', texto);
+            b.type = 'button';
+            b.setAttribute('aria-label', etiqueta);
+            b.disabled = deshabilitado;
+            b.addEventListener('click', accion);
+            acc.appendChild(b);
+          };
+          boton('↑', 'Subir la pregunta ' + p.n, () => mover(p, -1), bloqueado || i === 0);
+          boton('↓', 'Bajar la pregunta ' + p.n, () => mover(p, 1), bloqueado || i === r.preguntas.length - 1);
+          boton('Editar', 'Editar la pregunta ' + p.n, () => abrirPregunta(p), bloqueado, 'enlace');
+          boton('Borrar', 'Borrar la pregunta ' + p.n, () => borrar(p), bloqueado, 'enlace enlace-peligro');
+          li.appendChild(acc);
+          const meta = el('p', 'pregunta-meta');
+          meta.appendChild(el('span', 'chip chip-tipo', p.tipo));
+          if (p.grupo) meta.appendChild(el('span', 'chip chip-grupo', p.grupo));
+          meta.appendChild(el('span', '', p.tiempo ? p.tiempo + ' s' : '— s'));
+          li.appendChild(meta);
+          ul.appendChild(li);
+        });
+      }
+
+      async function confirmarSiHayResultados() {
+        const n = estado.preguntas ? estado.preguntas.resultados : 0;
+        if (!n) return true;
+        return confirmar('Este examen ya tiene ' + n + (n === 1 ? ' entregado' : ' entregados'),
+          'Cambiar las preguntas no cambia esas notas, pero los resultados nuevos van a usar las preguntas nuevas. ¿Guardar igual?', 'Guardar igual');
+      }
+
+      async function mover(p, paso) {
+        if (!(await confirmarSiHayResultados())) return;
+        estadoBarra('Guardando…');
+        const r = await llamar('moverPregunta', { examenId: estado.examen, fila: p.fila, n: p.n, paso: paso }).catch(() => ({ ok: false }));
+        estadoBarra(r.ok ? 'Guardado' : (r.mensaje || 'No se pudo guardar'), r.ok ? '' : 'es-error');
+        await cargarPreguntas();
+      }
+
+      async function borrar(p) {
+        const ok = await confirmar('Borrar la pregunta ' + p.n, '"' + corto(p.enunciado, 80) + '". Las que siguen se renumeran.', 'Borrar', true);
+        if (!ok || !(await confirmarSiHayResultados())) return;
+        estadoBarra('Guardando…');
+        const r = await llamar('borrarPregunta', { examenId: estado.examen, fila: p.fila, n: p.n }).catch(() => ({ ok: false }));
+        estadoBarra(r.ok ? 'Guardado' : (r.mensaje || 'No se pudo borrar'), r.ok ? '' : 'es-error');
+        if (r.ok) anunciar('Pregunta borrada.');
+        await cargarPreguntas();
+        cargarExamenes(false);
+      }
+
+      // Formulario de pregunta: el borrador vive en estado.pregunta.
+      function abrirPregunta(p) {
+        estado.pregunta = p
+          ? JSON.parse(JSON.stringify({ fila: p.fila, n: p.n, tipo: p.tipo, enunciado: p.enunciado, tiempo: p.tiempo, grupo: p.grupo,
+              opciones: p.opciones || [], pares: p.pares || [], items: p.items || [] }))
+          : { tipo: 'mc', enunciado: '', tiempo: 40, grupo: '', opciones: [{ texto: '', correcta: true }, { texto: '', correcta: false }], pares: [], items: [] };
+        const b = estado.pregunta;
+        if (!b.pares.length) b.pares = [{ izq: '', der: '' }, { izq: '', der: '' }];
+        if (!b.items.length) b.items = ['', ''];
+        if (!b.opciones.length) b.opciones = [{ texto: '', correcta: true }, { texto: '', correcta: false }];
+        $('pr-titulo').textContent = p ? 'Editar pregunta ' + p.n : 'Agregar pregunta';
+        $('pr-enunciado').value = b.enunciado;
+        $('pr-tiempo').value = b.tiempo;
+        $('pr-grupo').value = b.grupo;
+        $('pr-errores').hidden = true;
+        $('pr-guardar').disabled = false;
+        $('pr-guardar').textContent = 'Guardar';
+        dibujarEditor();
+        $('dlg-pregunta').showModal();
+        $('pr-enunciado').focus();
+      }
+
+      function elegirTipo(tipo) {
+        estado.pregunta.tipo = tipo;
+        if (!SUGERIDOS[tipo]) return;
+        const t = Number($('pr-tiempo').value);
+        const [a, z] = SUGERIDOS[tipo];
+        if (!t || t < a || t > z) $('pr-tiempo').value = Math.round((a + z) / 2 / 5) * 5;
+        dibujarEditor();
+      }
+
+      document.querySelectorAll('#pr-tipos [data-tipo]').forEach(b => b.addEventListener('click', () => elegirTipo(b.dataset.tipo)));
+
+      function dibujarEditor() {
+        const b = estado.pregunta;
+        document.querySelectorAll('#pr-tipos [data-tipo]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tipo === b.tipo)));
+        const editor = $('pr-editor');
+        editor.textContent = '';
+        const entrada = (valor, etiqueta, alCambiar) => {
+          const i = el('input');
+          i.type = 'text';
+          i.value = valor;
+          i.maxLength = 300;
+          i.setAttribute('aria-label', etiqueta);
+          i.addEventListener('input', () => { alCambiar(i.value); dibujarPrevia(); });
+          return i;
+        };
+        const quitar = (etiqueta, accion, deshabilitado) => {
+          const x = el('button', 'icono', '✕');
+          x.type = 'button';
+          x.setAttribute('aria-label', etiqueta);
+          x.disabled = deshabilitado;
+          x.addEventListener('click', () => { accion(); dibujarEditor(); });
+          return x;
+        };
+
+        if (b.tipo === 'mc') {
+          $('pr-editor-etiqueta').textContent = 'Opciones · marcá la correcta';
+          $('pr-agregar').textContent = '+ Agregar opción';
+          b.opciones.forEach((o, i) => {
+            const fila = el('div', 'editor-fila');
+            const lbl = el('label', 'editor-correcta');
+            const radio = el('input');
+            radio.type = 'radio';
+            radio.name = 'pr-correcta';
+            radio.checked = o.correcta;
+            radio.setAttribute('aria-label', 'La opción ' + (i + 1) + ' es la correcta');
+            radio.addEventListener('change', () => { b.opciones.forEach((x, k) => { x.correcta = k === i; }); dibujarPrevia(); });
+            lbl.appendChild(radio);
+            fila.append(lbl, entrada(o.texto, 'Opción ' + (i + 1), v => { o.texto = v; }),
+              quitar('Quitar la opción ' + (i + 1), () => b.opciones.splice(i, 1), b.opciones.length <= 2));
+            editor.appendChild(fila);
+          });
+        } else if (b.tipo === 'unir') {
+          $('pr-editor-etiqueta').textContent = 'Pares · izquierda = derecha';
+          $('pr-agregar').textContent = '+ Agregar par';
+          b.pares.forEach((x, i) => {
+            const fila = el('div', 'editor-fila');
+            fila.append(entrada(x.izq, 'Par ' + (i + 1) + ', izquierda', v => { x.izq = v; }), el('span', 'igual', '='),
+              entrada(x.der, 'Par ' + (i + 1) + ', derecha', v => { x.der = v; }),
+              quitar('Quitar el par ' + (i + 1), () => b.pares.splice(i, 1), b.pares.length <= 2));
+            editor.appendChild(fila);
+          });
+        } else {
+          $('pr-editor-etiqueta').textContent = 'Ítems · en el orden correcto';
+          $('pr-agregar').textContent = '+ Agregar ítem';
+          b.items.forEach((t, i) => {
+            const fila = el('div', 'editor-fila');
+            const subir = el('button', 'icono', '↑');
+            subir.type = 'button';
+            subir.disabled = i === 0;
+            subir.setAttribute('aria-label', 'Subir el ítem ' + (i + 1));
+            subir.addEventListener('click', () => { b.items.splice(i - 1, 0, b.items.splice(i, 1)[0]); dibujarEditor(); });
+            fila.append(el('span', 'num', (i + 1) + '.'), entrada(t, 'Ítem ' + (i + 1), v => { b.items[i] = v; }), subir,
+              quitar('Quitar el ítem ' + (i + 1), () => b.items.splice(i, 1), b.items.length <= 2));
+            editor.appendChild(fila);
+          });
+        }
+        dibujarPrevia();
+      }
+
+      $('pr-agregar').addEventListener('click', () => {
+        const b = estado.pregunta;
+        if (b.tipo === 'mc') b.opciones.push({ texto: '', correcta: false });
+        else if (b.tipo === 'unir') b.pares.push({ izq: '', der: '' });
+        else b.items.push('');
+        dibujarEditor();
+        const campos = $('pr-editor').querySelectorAll('input[type="text"]');
+        if (campos.length) campos[b.tipo === 'unir' ? campos.length - 2 : campos.length - 1].focus();
+      });
+
+      ['pr-enunciado', 'pr-tiempo', 'pr-grupo'].forEach(id => $(id).addEventListener('input', dibujarPrevia));
+
+      // Vista previa como la ve el alumno (sin marcar la correcta) + aviso de tiempo.
+      function dibujarPrevia() {
+        const b = estado.pregunta;
+        b.enunciado = $('pr-enunciado').value;
+        b.tiempo = $('pr-tiempo').value;
+        b.grupo = $('pr-grupo').value;
+
+        const [a, z] = SUGERIDOS[b.tipo];
+        const t = Number(b.tiempo);
+        $('pr-tiempo-ayuda').textContent = 'Sugerido para ' + b.tipo + ': ' + a + ' a ' + z + ' s.';
+        lista($('pr-avisos'), t && (t < a || t > z) ? ['El tiempo está fuera de lo sugerido (' + a + ' a ' + z + ' s). Se puede guardar igual.'] : []);
+
+        const previa = $('pr-previa');
+        previa.textContent = '';
+        previa.appendChild(el('p', 'previa-etiqueta', INSTRUCCION[b.tipo]));
+        previa.appendChild(el('p', 'previa-enunciado', b.enunciado || 'Enunciado…'));
+        if (b.tipo === 'mc') {
+          const ul = el('ul', 'previa-lista');
+          b.opciones.forEach(o => {
+            const li = el('li', 'previa-op');
+            li.append(el('span', 'marca-radio'), el('span', '', o.texto || '…'));
+            ul.appendChild(li);
+          });
+          previa.appendChild(ul);
+          previa.appendChild(el('p', 'previa-nota', 'Las opciones se mezclan para cada alumno.'));
+        } else if (b.tipo === 'unir') {
+          const g = el('div', 'previa-unir');
+          b.pares.forEach(x => g.append(el('span', 'previa-op', x.izq || '…'), el('span', 'previa-op', x.der || '…')));
+          previa.appendChild(g);
+          previa.appendChild(el('p', 'previa-nota', 'La columna derecha se mezcla para cada alumno.'));
+        } else {
+          const ul = el('ul', 'previa-lista');
+          b.items.forEach((x, i) => {
+            const li = el('li', 'previa-op');
+            li.append(el('span', 'num', i + 1), el('span', '', x || '…'));
+            ul.appendChild(li);
+          });
+          previa.appendChild(ul);
+          previa.appendChild(el('p', 'previa-nota', 'Este es el orden correcto: al alumno le aparece mezclado.'));
+        }
+      }
+
+      $('nueva-pregunta').addEventListener('click', () => abrirPregunta(null));
+      $('pr-cancelar').addEventListener('click', () => $('dlg-pregunta').close());
+
+      $('form-pregunta').addEventListener('submit', async e => {
+        e.preventDefault();
+        const b = estado.pregunta;
+        dibujarPrevia();
+        if (!(await confirmarSiHayResultados())) return;
+        const boton = $('pr-guardar');
+        boton.disabled = true;
+        boton.textContent = 'Guardando…';
+        const datos = { examenId: estado.examen, fila: b.fila, n: b.n, tipo: b.tipo, enunciado: b.enunciado, tiempo: Number(b.tiempo), grupo: b.grupo };
+        if (b.tipo === 'mc') datos.opciones = b.opciones;
+        else if (b.tipo === 'unir') datos.pares = b.pares;
+        else datos.items = b.items;
+        let r;
+        try {
+          r = await llamar('guardarPregunta', datos);
+        } catch (err) {
+          r = { ok: false, errores: ['No se pudo guardar. Probá de nuevo.'] };
+        }
+        boton.disabled = false;
+        boton.textContent = 'Guardar';
+        if (!r.ok) {
+          lista($('pr-errores'), r.errores || ['No se pudo guardar.']);
+          $('pr-errores').scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        $('dlg-pregunta').close();
+        anunciar('Pregunta guardada.');
+        estadoBarra('Guardado');
+        await cargarPreguntas();
+        cargarExamenes(false);
+      });
+
+      // ───── Carga rápida ─────
+
+      $('carga-texto').addEventListener('input', () => {
+        $('carga-ok').hidden = true;
+        clearTimeout(estado.cargaEspera);
+        estado.cargaEspera = setTimeout(() => pedirVistaPrevia(false), 700);
+      });
+
+      async function pedirVistaPrevia(forzar) {
+        const texto = $('carga-texto').value;
+        if (!texto.trim()) {
+          estado.cargaUltima = null;
+          dibujarCarga(null);
+          return;
+        }
+        if (!forzar && estado.cargaUltima && estado.cargaUltima.texto === texto) return;
+        $('carga-resumen').textContent = 'Revisando…';
+        let r;
+        try {
+          r = await llamar('vistaPreviaCarga', { examenId: estado.examen, texto: texto });
+        } catch (e) {
+          $('carga-resumen').textContent = 'No se pudo revisar. Probá de nuevo.';
+          return;
+        }
+        if (texto !== $('carga-texto').value) return; // cambió mientras tanto
+        estado.cargaUltima = { texto: texto, r: r };
+        dibujarCarga(r);
+      }
+
+      function dibujarCarga(r) {
+        const bloqueado = dibujarBloqueo($('carga-banner'));
+        const ul = $('carga-previa');
+        ul.textContent = '';
+        const boton = $('carga-agregar');
+        if (!r) {
+          $('carga-resumen').textContent = '';
+          boton.disabled = true;
+          boton.textContent = 'Agregar preguntas';
+          return;
+        }
+        const bien = r.preguntas.filter(q => !q.conError).length;
+        const mal = r.preguntas.length - bien;
+        $('carga-resumen').textContent = 'Vista previa · ' + bien + ' bien' + (mal ? ' · ' + mal + ' con error' : '') +
+          (r.errores.length ? ' · ' + r.errores.length + (r.errores.length === 1 ? ' error' : ' errores') : '');
+
+        // Las preguntas, con sus errores y avisos debajo, en orden de línea.
+        const filas = [];
+        r.preguntas.forEach(q => filas.push({ linea: q.linea, q: q }));
+        r.errores.forEach(e => filas.push({ linea: e.linea, error: e.mensaje }));
+        r.avisos.forEach(a => filas.push({ linea: a.linea, aviso: a.mensaje }));
+        filas.sort((x, y) => x.linea - y.linea || (x.q ? -1 : 1));
+        filas.forEach(f => {
+          const li = el('li', f.error ? 'es-error' : f.aviso ? 'es-aviso' : '');
+          if (f.q) {
+            li.appendChild(el('span', 'chip chip-tipo', f.q.tipo || '?'));
+            if (f.q.grupo) li.appendChild(el('span', 'chip chip-grupo', f.q.grupo));
+            li.appendChild(el('span', 'texto', f.q.enunciado || '(sin enunciado)'));
+            li.appendChild(el('span', 'seg', isFinite(f.q.tiempo) && f.q.tiempo ? f.q.tiempo + ' s' : '— s'));
+          } else {
+            li.append(el('span', 'linea', 'línea ' + f.linea), el('span', 'texto', f.error || f.aviso));
+          }
+          ul.appendChild(li);
+        });
+
+        const n = r.preguntas.length;
+        boton.textContent = n ? 'Agregar ' + n + (n === 1 ? ' pregunta' : ' preguntas') : 'Agregar preguntas';
+        boton.disabled = bloqueado || !n || r.errores.length > 0;
+      }
+
+      $('carga-agregar').addEventListener('click', async () => {
+        const texto = $('carga-texto').value;
+        const ex = examenActual();
+        if (ex && ex.resultados) {
+          const ok = await confirmar('Este examen ya tiene ' + ex.resultados + ' entregados',
+            'Las preguntas nuevas van a salir solo a los que empiecen desde ahora. ¿Agregar igual?', 'Agregar igual');
+          if (!ok) return;
+        }
+        const boton = $('carga-agregar');
+        boton.disabled = true;
+        boton.textContent = 'Agregando…';
+        estadoBarra('Guardando…');
+        let r;
+        try {
+          r = await llamar('agregarCarga', { examenId: estado.examen, texto: texto });
+        } catch (e) {
+          r = { ok: false, mensaje: 'No se pudo guardar. Probá de nuevo.' };
+        }
+        if (!r.ok) {
+          estadoBarra(r.mensaje || 'No se pudo guardar', 'es-error');
+          pedirVistaPrevia(true);
+          return;
+        }
+        $('carga-texto').value = '';
+        estado.cargaUltima = null;
+        dibujarCarga(null);
+        $('carga-ok').textContent = 'Se agregaron ' + r.agregadas + (r.agregadas === 1 ? ' pregunta' : ' preguntas') +
+          ' a ' + estado.examen + ' (de la ' + r.desde + ' a la ' + r.hasta + ').';
+        $('carga-ok').hidden = false;
+        estadoBarra('Guardado');
+        anunciar($('carga-ok').textContent);
+        cargarExamenes(false);
       });
 
       arrancar();

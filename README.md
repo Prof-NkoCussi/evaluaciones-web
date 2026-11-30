@@ -30,13 +30,16 @@ js/preguntas.js          cada tipo de pregunta: mc, unir, ordenar
 js/antitrampa.js         detección de salidas, capa, bloqueos, marca de agua
 apps-script/Codigo.gs    el script de la hoja
 apps-script/appsscript.json
+apps-script-panel/Codigo.gs        el panel docente (proyecto aparte)
+apps-script-panel/panel.html       la página del panel (estilos y script adentro)
+apps-script-panel/appsscript.json
 ```
 
 ---
 
 ## Armar un examen en la hoja
 
-Las pestañas y sus encabezados los crea la función `inicializar()` del script (ver más abajo). Después se carga todo a mano en la hoja.
+Las pestañas y sus encabezados los crea la función `inicializar()` del script (ver más abajo). Los exámenes y las preguntas se pueden cargar desde el **panel docente** (más abajo) o a mano en la hoja.
 
 ### Pestaña `examenes` — una fila por examen
 
@@ -109,6 +112,56 @@ La pestaña `intentos` la usa el script para seguir cada examen en curso: no hac
 
 - **Dejar que un alumno rinda de nuevo**: borrar su fila en `intentos` (y, si querés, en `resultados`).
 - **Cerrar los intentos que quedaron abiertos** (alumnos que no terminaron): menú **Evaluaciones → Cerrar abandonados** en la hoja. Cierra los intentos de exámenes cuyo `fin` pasó hace más de 30 minutos y guarda lo que hayan respondido.
+- **Un mismo examen para varios cursos**: se cargan todos en `cursos` (ej.: `5° 1°|5° 2°`). Si rinden en días distintos, para cada día se ajustan `inicio` / `fin` y conviene cambiar el PIN. Después de cada día, conviene usar **Cerrar abandonados**.
+
+---
+
+## Panel docente
+
+Página web para el profe, pensada para usar desde el celu mientras camina el aula. Es un proyecto de Apps Script aparte (`apps-script-panel/`): solo la abre el dueño de la hoja, con su cuenta de Google. No usa GitHub Pages.
+
+La primera vez pide la URL de la hoja (se copia de la barra del navegador). Tiene cuatro pestañas:
+
+- **En vivo**: el estado de cada alumno del examen elegido, actualizado cada ~10 s mientras la página está a la vista (con botón de pausa).
+  - Pregunta en la que va, salidas, estado, última actividad, nota y código al terminar.
+  - Contadores: en curso · entregados · cerrados por salidas · promedio de los entregados.
+  - Filtro por curso: pastillas con cada curso de `cursos` (y "Otros", si alguien tiene un curso distinto).
+  - Cuando hay una salida nueva, la tarjeta se resalta ("Salió hace 8 s").
+  - **Corregir**: apellido, nombre y curso de un alumno, en el momento. Se corrige en `intentos` y en `resultados`; el alumno sigue sin cortar el examen. Si con la corrección queda igual a otro alumno del mismo examen, no se guarda.
+  - **Desactivar / Activar examen**.
+- **Exámenes**: lista con un interruptor de `activo`, el **enlace para los alumnos** de cada examen (con **Copiar enlace**), el PIN tapado (se ve unos segundos con **Ver**; también en En vivo), y el formulario para crear o editar cada examen (id, materia, título, cursos, PIN, inicio, fin, salidas, mostrar nota). Al crear uno, el enlace aparece arriba, listo para compartir. El id va en minúsculas y con guiones, y no se puede cambiar si el examen ya tiene intentos o resultados.
+- **Preguntas**: las preguntas del examen elegido, para agregar, editar, borrar y reordenar. El formulario cambia según el tipo y muestra cómo la ve el alumno.
+- **Carga rápida**: se pegan varias preguntas juntas (formato abajo). El panel muestra la vista previa, marca los errores con el número de línea y recién entonces las agrega, numeradas a continuación de las que ya hay.
+
+**Validaciones**: `mc` con 2 opciones o más y una sola correcta; `unir` con 2 pares o más, sin repetidos; `ordenar` con 2 ítems o más; los textos de opciones, pares e ítems no pueden tener `|` ni `=` (son los separadores de la hoja). Un tiempo fuera de lo sugerido es un aviso, no un error. **Mientras haya alumnos rindiendo un examen, sus preguntas no se pueden cambiar**; si ya tiene resultados, el panel avisa antes de guardar.
+
+### Formato de la carga rápida
+
+```
+## mc 40
+Enunciado de ejemplo
+* Opción A
+- Opción B
+- Opción C
+
+## unir 75 g1
+Enunciado de ejemplo
+Elemento A = Descripción A
+Elemento B = Descripción B
+
+## ordenar 45
+Enunciado de ejemplo
+1. Primer paso
+2. Segundo paso
+3. Tercer paso
+```
+
+- Encabezado: `## <tipo> <tiempo_seg> [grupo]`. El grupo es opcional (preguntas con el mismo grupo se sortean: sale una).
+- La primera línea después del encabezado es el enunciado.
+- `mc`: `*` marca la correcta y `-` las incorrectas.
+- `unir`: `izquierda = derecha`.
+- `ordenar`: `1.`, `2.`… en el orden correcto.
+- Una línea en blanco separa las preguntas.
 
 ---
 
@@ -174,3 +227,17 @@ clasp create-deployment -i ID_DE_LA_IMPLEMENTACION -d "App web de evaluaciones"
 ```
 
 Para ver las implementaciones: `clasp list-deployments`.
+
+### El panel docente
+
+Es otro proyecto, con su propio `.clasp.json` dentro de `apps-script-panel/` (tampoco se sube). Los comandos de clasp se corren **desde esa carpeta**:
+
+```sh
+cd apps-script-panel
+clasp --project . create-script --type standalone --title "Panel docente" --rootDir .   # solo la primera vez
+clasp push --force
+clasp create-deployment -d "Panel docente"                                    # la primera vez
+clasp create-deployment -i ID_DE_LA_IMPLEMENTACION -d "Panel docente"         # cada cambio
+```
+
+La implementación es una app web que ejecuta como el dueño, con acceso **solo para el dueño** (ya está en su `appsscript.json`). La primera vez que se abre, pide autorizar los permisos y la URL de la hoja.
