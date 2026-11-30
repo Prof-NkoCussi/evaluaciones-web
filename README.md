@@ -1,12 +1,12 @@
 # Evaluaciones Web
 
-Evaluaciones autocorregibles.
-Prof. Nicolás A. Cussi · C.T.P. "Olga B. de Arko"
+Evaluaciones autocorregibles. <br>
 
-## Accesos
+*Prof. Nicolás A. Cussi · C.T.P. "Olga B. de Arko"*
 
-- **[Panel docente](https://script.google.com/macros/s/AKfycbyJ1PN7G1JLLkdv9JwVywL-ZimC6XoTpQnM_Yr5QaEfVaa475ZwkA3M6EEK-t5yYeZx/exec)** (solo con tu cuenta de Google)
+## Acceso
 
+- **[Panel docente](https://script.google.com/macros/s/AKfycbyJ1PN7G1JLLkdv9JwVywL-ZimC6XoTpQnM_Yr5QaEfVaa475ZwkA3M6EEK-t5yYeZx/exec)** 
 ## Cómo tomar un examen
 
 1. **Panel → Exámenes → + Nuevo examen**: id, título, cursos, PIN, horario y Activo.
