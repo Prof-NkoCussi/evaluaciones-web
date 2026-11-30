@@ -178,10 +178,10 @@
     }
   }
 
-  // Recarga con un intento en curso: se pide el estado actual.
+  // Recarga con un intento en curso: cuenta como salida y el script responde `pausa` (o `fin`).
   async function retomarSesion() {
     mostrarPantalla('pantalla-carga');
-    const r = await pedirSeguro('siguiente', { token: estado.token });
+    const r = await pedirSeguro('siguiente', { token: estado.token, recarga: true });
     procesarEstado(r.datos, r.medio);
   }
 
@@ -318,6 +318,9 @@
       return;
     }
 
+    // Android: pantalla completa (tiene que pedirse dentro del toque).
+    window.Antitrampa.pedirPantallaCompleta();
+
     estado.iniciando = true;
     $('boton-empezar').disabled = true;
     $('boton-empezar').textContent = 'Ingresando…';
@@ -352,13 +355,19 @@
     if (r.estado === 'fin') {
       mostrarFin(r.resumen);
     } else if (r.estado === 'pregunta') {
-      mostrarPregunta(r.pregunta, medio, mensaje);
+      // Si hubo una salida mientras llegaba la respuesta, se espera a que toque "Seguir".
+      if (!window.Antitrampa.enIncidente()) mostrarPregunta(r, medio, mensaje);
+    } else if (r.estado === 'pausa') {
+      detenerReloj();
+      estado.pregunta = null;
+      window.Antitrampa.mostrarPausa({ alumno: r.alumno, texto: MENSAJES.retomado });
     } else {
       mostrarError(MENSAJES.error_servidor, false);
     }
   }
 
   function sesionTerminada(texto) {
+    window.Antitrampa.desactivar();
     detenerReloj();
     borrarToken();
     estado.pregunta = null;
@@ -372,7 +381,8 @@
 
   // ───────── Pregunta ─────────
 
-  function mostrarPregunta(p, medio, mensaje) {
+  function mostrarPregunta(r, medio, mensaje) {
+    const p = r.pregunta;
     estado.pregunta = p;
     estado.enviando = false;
 
@@ -399,6 +409,14 @@
     if (mensaje) anunciar(mensaje.texto);
 
     iniciarReloj(p.tiempo_restante, p.tiempo_seg, medio);
+    window.Antitrampa.activar({ n: p.n, salidas: r.salidas, max_salidas: r.max_salidas, alumno: r.alumno });
+  }
+
+  // La pregunta se anuló por una salida: se frena todo hasta "Seguir".
+  function detenerPregunta() {
+    detenerReloj();
+    estado.pregunta = null;
+    window.Preguntas.bloquear(true);
   }
 
   function iniciarReloj(restanteSeg, totalSeg, medio) {
@@ -466,6 +484,7 @@
   // ───────── Final ─────────
 
   function mostrarFin(resumen) {
+    window.Antitrampa.desactivar();
     detenerReloj();
     estado.pregunta = null;
     const r = resumen || {};
@@ -478,6 +497,35 @@
     $('fin-codigo').textContent = 'Código: ' + (r.codigo || '');
     mostrarPantalla('pantalla-fin');
   }
+
+  // ───────── Anti-trampa ─────────
+
+  function enviarBeacon(n, motivo) {
+    if (!estado.token || !navigator.sendBeacon) return;
+    const cuerpo = JSON.stringify({ accion: 'salida', token: estado.token, n: n, motivo: motivo });
+    navigator.sendBeacon(CONFIG.URL_SCRIPT, new Blob([cuerpo], { type: 'text/plain;charset=utf-8' }));
+  }
+
+  async function registrarSalida(n, motivo) {
+    const r = await pedirSeguro('salida', { token: estado.token, n: n, motivo: motivo });
+    if (!r.datos.ok) {
+      procesarEstado(r.datos);
+      return null;
+    }
+    return r.datos;
+  }
+
+  async function seguirTrasSalida() {
+    const r = await pedirSeguro('siguiente', { token: estado.token });
+    procesarEstado(r.datos, r.medio);
+  }
+
+  window.Antitrampa.conectar({
+    detener: detenerPregunta,
+    salida: registrarSalida,
+    beacon: enviarBeacon,
+    seguir: seguirTrasSalida
+  });
 
   // ───────── Eventos ─────────
 

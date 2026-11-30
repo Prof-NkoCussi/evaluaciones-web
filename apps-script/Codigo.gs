@@ -265,11 +265,36 @@ function accionSalida_(p) {
   return { salidas: intento.salidas, cerrado: intento.estado !== 'abierto' };
 }
 
-// { token } → estado actual.
+// { token, recarga } → estado actual.
+// Con `recarga: true` (la página se recargó): cuenta como salida, anula la pregunta en pantalla
+// y responde `pausa`; la siguiente se entrega recién cuando el alumno toca "Seguir".
 function accionSiguiente_(p) {
   const intento = intentoPorToken_(p.token);
   if (intento.estado !== 'abierto') return finDe_(intento);
-  const respuesta = avanzar_(intento, Date.now());
+  const ahora = Date.now();
+
+  if (p.recarga === true) {
+    const actual = intento.datos.items.find(it => it.estado === 'entregada');
+    if (actual) {
+      anular_(actual, ahora, 'recarga');
+      intento.salidas += 1;
+    }
+    if (intento.salidas >= intento.datos.examen.max_salidas) {
+      cerrar_(intento, 'salidas', ahora);
+    } else if (!intento.datos.items.some(it => it.estado === 'pendiente')) {
+      cerrar_(intento, 'completo', ahora);
+    }
+    guardarIntento_(intento);
+    if (intento.estado !== 'abierto') return finDe_(intento);
+    return {
+      estado: 'pausa',
+      salidas: intento.salidas,
+      max_salidas: intento.datos.examen.max_salidas,
+      alumno: alumno_(intento)
+    };
+  }
+
+  const respuesta = avanzar_(intento, ahora);
   guardarIntento_(intento);
   return respuesta;
 }
@@ -293,8 +318,14 @@ function avanzar_(intento, ahora) {
     estado: 'pregunta',
     pregunta: preguntaPublica_(intento.datos, i, ahora),
     salidas: intento.salidas,
-    max_salidas: intento.datos.examen.max_salidas
+    max_salidas: intento.datos.examen.max_salidas,
+    alumno: alumno_(intento)
   };
+}
+
+// Datos del alumno tal como los escribió (para la marca de agua).
+function alumno_(intento) {
+  return { apellido: intento.apellido, nombre: intento.nombre, curso: intento.curso };
 }
 
 function anular_(it, ahora, motivoSalida) {
