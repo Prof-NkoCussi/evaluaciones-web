@@ -489,15 +489,8 @@
     estado.pregunta = null;
     const r = resumen || {};
     $('fin-examen').textContent = [r.materia, r.titulo].filter(Boolean).join(' · ');
-    const alumno = $('fin-alumno');
-    alumno.textContent = [r.apellido, r.nombre].filter(Boolean).join(', ');
-    if (r.curso) {
-      const curso = document.createElement('span');
-      curso.className = 'sin-corte';
-      curso.textContent = '· ' + r.curso;
-      alumno.append(' ', curso);
-    }
-    $('fin-fecha').textContent = r.fecha || '';
+    $('fin-alumno').textContent = [r.apellido, r.nombre].filter(Boolean).join(', ');
+    $('fin-fecha').textContent = [r.curso, fechaConDia(r.fecha)].filter(Boolean).join(' · ');
 
     // Número + inicio del enunciado y ✓ / ✗. Nunca la respuesta correcta ni la elegida.
     const lista = $('fin-lista');
@@ -505,14 +498,28 @@
     (r.items || []).forEach(it => lista.appendChild(itemFinal(it)));
     lista.classList.toggle('es-densa', (r.items || []).length > 10);
 
-    let puntaje = r.correctas + ' de ' + r.total + ' correctas';
-    if (r.nota !== null && r.nota !== undefined) puntaje += ' · Nota: ' + Number(r.nota).toLocaleString('es-AR');
-    $('fin-puntaje').textContent = puntaje;
+    const conNota = r.nota !== null && r.nota !== undefined;
+    $('fin-nota-caja').hidden = !conNota;
+    $('fin-nota').textContent = conNota ? Number(r.nota).toLocaleString('es-AR') : '';
+    const puntaje = $('fin-puntaje');
+    puntaje.textContent = '';
+    const correctas = document.createElement('strong');
+    correctas.textContent = r.correctas;
+    puntaje.append(correctas, ' de ' + r.total + ' correctas');
     $('fin-cierre').hidden = r.cierre !== 'salidas';
-    $('fin-codigo').textContent = 'Código: ' + (r.codigo || '');
+    $('fin-codigo').textContent = r.codigo || '';
 
     mostrarPantalla('pantalla-fin');
     $('fin-titulo').focus({ preventScroll: true });
+  }
+
+  // "29/11/2026 17:50" → "dom 29/11/2026 · 17:50"
+  function fechaConDia(fecha) {
+    const m = String(fecha || '').match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}:\d{2})/);
+    if (!m) return fecha || '';
+    const dia = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]))
+      .toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '');
+    return dia + ' ' + m[1] + '/' + m[2] + '/' + m[3] + ' · ' + m[4];
   }
 
   function itemFinal(it) {
@@ -521,7 +528,7 @@
 
     const numero = document.createElement('span');
     numero.className = 'fin-n';
-    numero.textContent = it.n + ' ·';
+    numero.textContent = it.n;
 
     const inicio = document.createElement('span');
     inicio.className = 'fin-inicio';

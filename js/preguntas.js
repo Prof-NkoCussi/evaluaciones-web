@@ -37,6 +37,7 @@ window.Preguntas = (function () {
   // ───────── Multiple choice ─────────
 
   function mostrarMc(p, cont) {
+    cont.appendChild(el('p', 'instruccion', 'Elegí una opción'));
     const grupo = el('div', 'mc');
     grupo.setAttribute('role', 'radiogroup');
     grupo.setAttribute('aria-labelledby', 'pregunta-enunciado');
@@ -73,7 +74,7 @@ window.Preguntas = (function () {
   // ───────── Unir con flechas ─────────
 
   function mostrarUnir(p, cont) {
-    cont.appendChild(el('p', 'instruccion', 'Tocá un ítem de cada columna para unirlos.'));
+    cont.appendChild(el('p', 'instruccion', 'Tocá uno de cada lado para unirlos'));
 
     const caja = el('div', 'unir');
     const svg = document.createElementNS(SVG, 'svg');
@@ -83,6 +84,7 @@ window.Preguntas = (function () {
     const colDer = el('div', 'unir-columna unir-derecha');
     caja.append(colIzq, svg, colDer);
     cont.appendChild(caja);
+    cont.appendChild(el('p', 'ayuda-pregunta', 'Tocá un ítem unido para deshacer el par.'));
 
     const botones = { izq: {}, der: {} };
     const textos = { izq: {}, der: {} };
@@ -224,7 +226,7 @@ window.Preguntas = (function () {
   // ───────── Ordenar ─────────
 
   function mostrarOrdenar(p, cont) {
-    cont.appendChild(el('p', 'instruccion', 'Usá ↑ ↓ para ordenar.'));
+    cont.appendChild(el('p', 'instruccion', 'Usá ↑ ↓ para ordenar'));
 
     const lista = el('ol', 'ordenar');
     const total = p.items.length;

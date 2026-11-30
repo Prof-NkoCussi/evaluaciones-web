@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0F1419">
+  <meta name="theme-color" content="#FFFFFF">
   <meta name="robots" content="noindex">
   <title>Evaluación</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="estilos.css">
   <script src="js/config.js" defer></script>
   <script src="js/preguntas.js" defer></script>
@@ -30,9 +33,15 @@
 
     <!-- Pantalla inicial -->
     <section id="pantalla-inicio" class="pantalla" hidden>
+      <div class="marca-barra">
+        <span class="marca-logo" aria-hidden="true">EW</span>
+        <span class="marca-nombre">Evaluaciones</span>
+        <span class="marca-lado">C.T.P. Olga B. de Arko</span>
+      </div>
+
       <header class="encabezado">
-        <p id="inicio-materia" class="encabezado-materia"></p>
         <h1 id="inicio-titulo" class="encabezado-titulo"></h1>
+        <p id="inicio-materia" class="encabezado-materia"></p>
       </header>
 
       <form id="form-inicio" class="formulario" novalidate autocomplete="on">
@@ -86,9 +95,11 @@
 
         <p id="inicio-mensaje" class="aviso-error" role="alert" hidden></p>
 
-        <button id="boton-empezar" class="boton boton-primario" type="submit" disabled
-                aria-describedby="boton-ayuda">Empezar</button>
-        <p id="boton-ayuda" class="campo-ayuda boton-ayuda">Completá todos los datos y marcá «Leí las reglas».</p>
+        <div class="pie pie-inicio">
+          <button id="boton-empezar" class="boton boton-primario" type="submit" disabled
+                  aria-describedby="boton-ayuda">Empezar</button>
+          <p id="boton-ayuda" class="campo-ayuda boton-ayuda">Completá todos los datos y marcá «Leí las reglas».</p>
+        </div>
       </form>
     </section>
 
@@ -115,23 +126,38 @@
 
     <!-- Fin -->
     <section id="pantalla-fin" class="pantalla pantalla-fin" hidden>
-      <header class="fin-encabezado">
-        <h1 id="fin-titulo" class="fin-titulo" tabindex="-1">
-          <span class="fin-icono" aria-hidden="true">✓</span> Evaluación entregada
-        </h1>
-        <p id="fin-examen" class="fin-examen"></p>
-        <p id="fin-alumno" class="fin-alumno"></p>
-        <p id="fin-fecha" class="fin-fecha"></p>
-      </header>
-
-      <ul id="fin-lista" class="fin-lista" aria-label="Preguntas"></ul>
-
-      <div class="fin-pie">
-        <p id="fin-puntaje" class="fin-puntaje"></p>
-        <p id="fin-cierre" class="fin-cierre" hidden>Cerrado por salidas</p>
-        <p id="fin-codigo" class="fin-codigo"></p>
-        <p class="fin-captura">Sacale captura y subila a Classroom.</p>
+      <div class="marca-barra">
+        <span class="marca-logo" aria-hidden="true">EW</span>
+        <span class="marca-nombre">Evaluaciones</span>
+        <span class="marca-lado marca-estado">Entregado</span>
       </div>
+
+      <article class="fin-tarjeta">
+        <header class="fin-cabecera">
+          <h1 id="fin-titulo" class="fin-titulo" tabindex="-1">
+            <span class="fin-icono" aria-hidden="true">✓</span> Evaluación entregada
+          </h1>
+          <p id="fin-examen" class="fin-examen"></p>
+        </header>
+
+        <div class="fin-alumno-fila">
+          <div class="fin-alumno-datos">
+            <p id="fin-alumno" class="fin-alumno"></p>
+            <p id="fin-fecha" class="fin-fecha"></p>
+            <p id="fin-cierre" class="fin-cierre" hidden>Cerrado por salidas</p>
+          </div>
+          <p id="fin-nota-caja" class="fin-nota"><span class="fin-nota-etiqueta">Nota</span> <strong id="fin-nota"></strong></p>
+        </div>
+
+        <ul id="fin-lista" class="fin-lista" aria-label="Preguntas"></ul>
+
+        <footer class="fin-pie">
+          <p id="fin-puntaje" class="fin-puntaje"></p>
+          <p class="fin-codigo"><span class="solo-lector">Código: </span><span id="fin-codigo"></span></p>
+        </footer>
+      </article>
+
+      <p class="fin-captura">Sacale captura y subila a Classroom.</p>
     </section>
 
   </main>

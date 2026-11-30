@@ -216,16 +216,17 @@ window.Antitrampa = (function () {
 
   function dibujarMarca() {
     if (!alumno) return;
-    let linea = [alumno.apellido, alumno.nombre].filter(Boolean).join(', ') + (alumno.curso ? ' · ' + alumno.curso : '');
-    if (linea.length > 42) linea = linea.slice(0, 41) + '…';
-    const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-    const color = getComputedStyle(raiz).getPropertyValue('--texto').trim() || '#E6EDF3';
+    let linea = [alumno.apellido, alumno.nombre].filter(Boolean).join(' ') + (alumno.curso ? ' · ' + alumno.curso : '');
+    if (linea.length > 34) linea = linea.slice(0, 33) + '…';
+    const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const color = getComputedStyle(raiz).getPropertyValue('--tinta').trim() || '#1A1A17';
     const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="190">' +
-      '<g transform="rotate(-28 160 95)" fill="' + escapar(color) + '" fill-opacity="0.09" ' +
-      'font-family="system-ui, sans-serif" font-size="15" font-weight="600" text-anchor="middle">' +
-      '<text x="160" y="90">' + escapar(linea) + '</text>' +
-      '<text x="160" y="112">' + escapar(hora) + '</text>' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170">' +
+      '<g transform="rotate(-28 150 85)" fill="' + escapar(color) + '" fill-opacity="0.07" ' +
+      'font-family="IBM Plex Mono, ui-monospace, monospace" font-size="13" font-weight="500" ' +
+      'letter-spacing="1" text-anchor="middle">' +
+      '<text x="150" y="80">' + escapar(linea.toUpperCase()) + '</text>' +
+      '<text x="150" y="100">' + escapar(hora) + '</text>' +
       '</g></svg>';
     $('marca').style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
     $('marca').hidden = false;
