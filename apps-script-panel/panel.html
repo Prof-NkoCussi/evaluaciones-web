@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <style>
+    /* Estilo "Planilla Docente" (el mismo del examen). Mobile first; en la compu, tabla. */
+    :root {
+      --fondo: #F5F4F0;
+      --superficie: #FFFFFF;
+      --tinta: #1A1A17;
+      --sec: #57564F;
+      --acento: #1F5F5B;
+      --acento-osc: #17514E;
+      --acento-bg: #E6F0EF;
+      --borde: #E3E1DA;
+      --borde-ctl: #8E8B82;
+      --suave: #EFEDE7;
+      --si: #1B5E3A;
+      --si-bg: #E4EFE8;
+      --no: #A6342E;
+      --no-bg: #FCF2F1;
+      --pen: #8A5300;
+      --pen-bg: #FBF1DC;
+      --titulos: 'Space Grotesk', system-ui, sans-serif;
+      --cuerpo: 'IBM Plex Sans', system-ui, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, monospace;
+      --tactil: 48px;
+      --radio: 10px;
+      --radio-tarjeta: 14px;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    h1, h2, p, ul, table { margin: 0; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: var(--cuerpo);
+      font-size: 1rem;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .contenedor { max-width: 76rem; margin: 0 auto; padding: 0 1rem 2rem; }
+
+    .solo-lector {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+
+    :focus { outline: none; }
+    :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+
+    .etiqueta-chica {
+      font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--sec);
+    }
+
+    /* ───── Barra con la marca ───── */
+
+    .marca-barra {
+      display: flex; align-items: center; gap: 0.5rem;
+      margin-bottom: 1rem; padding: 0.375rem 1rem;
+      background: var(--superficie); border-bottom: 1px solid var(--borde);
+    }
+    .marca-logo {
+      display: grid; place-items: center; flex: none;
+      width: 1.625rem; height: 1.625rem; border-radius: 6px;
+      background: var(--acento); color: var(--superficie);
+      font-family: var(--titulos); font-size: 0.6875rem; font-weight: 700;
+    }
+    .marca-nombre { font-family: var(--titulos); font-size: 1.0625rem; font-weight: 600; color: var(--acento); }
+    .estado-vivo {
+      margin-left: auto; display: inline-flex; align-items: center; gap: 0.375rem;
+      min-height: 44px; padding: 0 0.25rem;
+      font: inherit; font-size: 0.8125rem; color: var(--sec);
+      background: none; border: 0; cursor: pointer;
+    }
+    .estado-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--si); }
+    .estado-vivo.es-pausa::before { background: var(--borde-ctl); }
+    .estado-vivo.es-error { color: var(--no); }
+    .estado-vivo.es-error::before { background: var(--no); }
+
+    /* ───── Controles ───── */
+
+    .boton {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+      min-height: var(--tactil); padding: 0.5rem 1rem;
+      font: inherit; font-weight: 600;
+      border-radius: var(--radio); border: 1px solid transparent;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .boton-primario { background: var(--acento); color: var(--superficie); }
+    .boton-primario:hover:not(:disabled), .boton-primario:active:not(:disabled) { background: var(--acento-osc); }
+    .boton-secundario { background: var(--superficie); color: var(--tinta); border-color: var(--borde-ctl); }
+    .boton-secundario:hover { background: var(--suave); }
+    .boton-chico { min-height: 44px; padding: 0.375rem 0.875rem; font-size: 0.9375rem; }
+    .boton:disabled { background: var(--suave); color: var(--sec); border-color: var(--borde-ctl); cursor: not-allowed; }
+    .enlace {
+      min-height: 44px; min-width: 44px; padding: 0 0.25rem;
+      font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--acento);
+      background: none; border: 0; cursor: pointer;
+    }
+    .enlace:hover { text-decoration: underline; }
+
+    .campo { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+    .campo input, select {
+      width: 100%; min-height: var(--tactil); padding: 0.625rem 0.875rem;
+      font: inherit; font-size: max(1rem, 16px);
+      color: var(--tinta); background: var(--superficie);
+      border: 1px solid var(--borde-ctl); border-radius: var(--radio);
+    }
+    select {
+      appearance: none; padding-right: 2.5rem;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--sec) 50%),
+        linear-gradient(-45deg, transparent 50%, var(--sec) 50%);
+      background-position: right 1.125rem center, right 0.75rem center;
+      background-size: 0.375rem 0.375rem; background-repeat: no-repeat;
+    }
+    .campo input:focus-visible, select:focus-visible { border-color: var(--acento); }
+
+    .error { color: var(--no); font-weight: 600; }
+    .ayuda { font-size: 0.8125rem; color: var(--sec); }
+
+    /* ───── Vistas ───── */
+
+    .vista-centrada {
+      min-height: 80vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1rem; color: var(--sec);
+    }
+    .config { display: flex; flex-direction: column; gap: 1.25rem; max-width: 32rem; }
+    .config h1 { font-family: var(--titulos); font-size: 1.5rem; font-weight: 600; }
+    .config form { display: flex; flex-direction: column; gap: 1rem; }
+    .config-caja { padding: 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta); }
+
+    /* ───── En vivo ───── */
+
+    .controles { display: flex; flex-direction: column; gap: 0.75rem; }
+    .buscar { display: none; }
+
+    .examen-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
+    .examen-titulo { font-family: var(--titulos); font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
+    .examen-datos { margin-top: 0.25rem; font-size: 0.875rem; color: var(--sec); }
+
+    .chip {
+      display: inline-flex; align-items: center; white-space: nowrap;
+      padding: 0.125rem 0.625rem; border-radius: 999px;
+      font-size: 0.8125rem; font-weight: 600;
+    }
+    .chip-en_curso, .chip-activo { background: var(--acento-bg); color: var(--acento); }
+    .chip-entregado { background: var(--si-bg); color: var(--si); }
+    .chip-salidas { background: var(--no-bg); color: var(--no); }
+    .chip-salio { background: var(--pen-bg); color: var(--pen); }
+    .chip-abandonado, .chip-inactivo { background: var(--suave); color: var(--sec); }
+
+    /* Pastillas de curso sobre --suave */
+    .pildoras {
+      display: flex; gap: 0.25rem; margin-top: 1rem; padding: 0.25rem;
+      background: var(--suave); border-radius: 12px; overflow-x: auto;
+    }
+    .pildora {
+      flex: 1 0 auto; min-height: 44px; padding: 0 0.875rem;
+      font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--sec);
+      background: transparent; border: 0; border-radius: 9px; cursor: pointer; white-space: nowrap;
+    }
+    .pildora:hover { color: var(--tinta); }
+    .pildora[aria-pressed="true"] {
+      background: var(--superficie); color: var(--tinta);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--tinta) 14%, transparent);
+    }
+    .pildora-n { margin-left: 0.25rem; font-family: var(--mono); font-weight: 500; color: var(--sec); }
+    @media (min-width: 900px) { .pildoras { display: inline-flex; } .pildora { flex: 0 0 auto; } }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+    .kpi {
+      padding: 0.5rem 0.625rem 0.625rem; background: var(--superficie);
+      border: 1px solid var(--borde); border-radius: 12px; min-width: 0;
+    }
+    .kpi-etiqueta { font-size: 0.75rem; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-valor { font-family: var(--titulos); font-size: 1.625rem; font-weight: 600; line-height: 1.1; }
+    .kpi-en_curso .kpi-valor { color: var(--acento); }
+    .kpi-entregados .kpi-valor { color: var(--si); }
+    .kpi-salidas .kpi-valor { color: var(--no); }
+    .kpi-largo { display: none; }
+
+    /* Tarjetas por alumno (celu) */
+    .lista { list-style: none; padding: 0; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .alumno {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.5rem; align-items: center;
+      padding: 0.625rem 0.875rem 0.375rem;
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
+    }
+    .alumno.es-salida-nueva { border: 2px solid var(--pen); background: color-mix(in srgb, var(--pen-bg) 45%, var(--superficie)); }
+    .alumno-nombre { font-weight: 600; overflow-wrap: anywhere; }
+    .alumno-meta {
+      grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.625rem;
+      font-family: var(--mono); font-size: 0.8125rem; color: var(--sec);
+    }
+    .alumno-meta .avance { flex: 1 1 3rem; }
+    .alumno-meta .quieto { color: var(--pen); font-weight: 600; }
+    .alumno-meta .enlace { margin-left: auto; font-family: var(--cuerpo); }
+
+    .avance { display: block; height: 5px; min-width: 2.5rem; background: var(--suave); border-radius: 3px; overflow: hidden; }
+    .avance > span { display: block; height: 100%; background: var(--acento); border-radius: 3px; }
+    .es-entregado .avance > span { background: var(--si); }
+    .es-salidas .avance > span { background: var(--no); }
+
+    .puntos { display: inline-flex; gap: 0.1875rem; }
+    .puntos > span { width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1.5px solid var(--borde-ctl); }
+    .puntos > span.usado { background: var(--pen); border-color: var(--pen); }
+
+    .codigo { font-family: var(--mono); font-weight: 600; letter-spacing: 0.03em; color: var(--tinta); }
+    .vacio { margin-top: 2rem; text-align: center; color: var(--sec); }
+
+    /* Tabla (compu) */
+    .tabla-caja { display: none; margin-top: 1rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta); overflow: hidden; }
+    .tabla { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+    .tabla th {
+      padding: 0.75rem 0.875rem; text-align: left;
+      font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sec);
+      border-bottom: 1px solid var(--borde);
+    }
+    .tabla td { padding: 0.5rem 0.875rem; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+    .tabla tr:last-child td { border-bottom: 0; }
+    .tabla .mono { font-family: var(--mono); }
+    .tabla td.nombre { font-weight: 600; }
+    .tabla tr.es-salida-nueva td { background: color-mix(in srgb, var(--pen-bg) 55%, var(--superficie)); }
+    .tabla tr.es-salida-nueva td:first-child { box-shadow: inset 4px 0 0 var(--pen); }
+    .nota-baja { color: var(--no); }
+
+    @media (min-width: 900px) {
+      .contenedor { padding: 0 2rem 2rem; }
+      .marca-barra { margin-bottom: 1.5rem; padding: 0.5rem max(2rem, calc((100% - 76rem) / 2 + 2rem)); }
+      .controles { flex-direction: row; align-items: flex-end; gap: 1rem; }
+      .controles .campo { width: 18rem; }
+      .buscar { display: flex; flex: 1; max-width: 22rem; }
+      .examen-titulo { font-size: 1.875rem; }
+      .kpis { gap: 1rem; }
+      .kpi { padding: 1rem 1.125rem; }
+      .kpi-valor { font-size: 2rem; }
+      .kpi-corto { display: none; }
+      .kpi-largo { display: inline; }
+      .lista, .lista + .vacio { display: none; }
+      .tabla-caja { display: block; }
+    }
+
+    /* ───── Corregir datos: hoja desde abajo en el celu ───── */
+
+    dialog {
+      width: 100%; max-width: 100%; margin: auto 0 0; padding: 1.25rem 1rem max(1rem, env(safe-area-inset-bottom));
+      color: var(--tinta); background: var(--superficie);
+      border: 0; border-radius: 18px 18px 0 0;
+    }
+    dialog::backdrop { background: color-mix(in srgb, var(--tinta) 40%, transparent); }
+    dialog form { display: flex; flex-direction: column; gap: 0.875rem; }
+    dialog h2 { font-family: var(--titulos); font-size: 1.25rem; font-weight: 600; }
+    .dialogo-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.25rem; }
+    @media (min-width: 600px) {
+      dialog { width: min(28rem, calc(100% - 2rem)); margin: auto; border: 1px solid var(--borde); border-radius: var(--radio-tarjeta); padding: 1.5rem; }
+    }
+
+    .cargando {
+      width: 2.25rem; height: 2.25rem; border: 3px solid var(--suave);
+      border-top-color: var(--acento); border-radius: 50%;
+      animation: girar 0.9s linear infinite;
+    }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .cargando { animation: none; border-color: var(--acento); } }
+  </style>
+</head>
+<body>
+  <header class="marca-barra">
+    <span class="marca-logo" aria-hidden="true">PD</span>
+    <span class="marca-nombre">Panel docente</span>
+    <button id="estado-vivo" class="estado-vivo" type="button" aria-label="Actualizar ahora" hidden>En vivo</button>
+  </header>
+
+  <main class="contenedor">
+
+    <section id="v-carga" class="vista vista-centrada">
+      <div class="cargando" aria-hidden="true"></div>
+      <p role="status">Cargando…</p>
+    </section>
+
+    <!-- Primera vez: ID de la hoja -->
+    <section id="v-config" class="vista config" hidden>
+      <h1>Configurar el panel</h1>
+      <div class="config-caja">
+        <form id="form-config" novalidate>
+          <p>Abrí la hoja <strong>"Evaluaciones - Resultados"</strong>, copiá la dirección que aparece en la barra del navegador y pegala acá.</p>
+          <div class="campo">
+            <label for="hoja" class="etiqueta-chica">URL o ID de la hoja</label>
+            <input id="hoja" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+            <p class="ayuda">Ej.: https://docs.google.com/spreadsheets/d/…/edit</p>
+          </div>
+          <p id="config-error" class="error" role="alert" hidden></p>
+          <button id="config-guardar" class="boton boton-primario" type="submit">Guardar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- En vivo -->
+    <section id="v-panel" class="vista" hidden>
+      <h1 class="solo-lector">En vivo</h1>
+
+      <div class="controles">
+        <div class="campo">
+          <label for="examen" class="etiqueta-chica">Examen</label>
+          <select id="examen"></select>
+        </div>
+        <div class="campo buscar">
+          <label for="buscar" class="etiqueta-chica">Buscar estudiante</label>
+          <input id="buscar" type="search" placeholder="Apellido o nombre" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="examen-cabecera">
+        <div>
+          <p id="examen-titulo" class="examen-titulo"></p>
+          <p id="examen-datos" class="examen-datos"></p>
+        </div>
+        <button id="pausa" class="boton boton-secundario boton-chico" type="button" aria-pressed="false">Pausar</button>
+      </div>
+
+      <div id="cursos" class="pildoras" role="group" aria-label="Curso" hidden></div>
+
+      <div class="kpis" aria-live="polite">
+        <div class="kpi kpi-en_curso"><p class="kpi-etiqueta">En curso</p><p id="k-en_curso" class="kpi-valor">0</p></div>
+        <div class="kpi kpi-entregados"><p class="kpi-etiqueta">Entregados</p><p id="k-entregados" class="kpi-valor">0</p></div>
+        <div class="kpi kpi-salidas"><p class="kpi-etiqueta"><span class="kpi-corto">Por salidas</span><span class="kpi-largo">Cerrados por salidas</span></p><p id="k-salidas" class="kpi-valor">0</p></div>
+        <div class="kpi kpi-promedio"><p class="kpi-etiqueta"><span class="kpi-corto">Promedio</span><span class="kpi-largo">Promedio de los entregados</span></p><p id="k-promedio" class="kpi-valor">—</p></div>
+      </div>
+
+      <ul id="lista" class="lista" aria-label="Alumnos"></ul>
+
+      <div class="tabla-caja">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Estudiante</th><th scope="col">Curso</th><th scope="col">Avance</th><th scope="col">Salidas</th>
+              <th scope="col">Estado</th><th scope="col">Última actividad</th><th scope="col">Nota</th><th scope="col">Código</th>
+              <th scope="col"><span class="solo-lector">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="tabla-cuerpo"></tbody>
+        </table>
+      </div>
+
+      <p id="vacio" class="vacio" hidden>Todavía no entró nadie a este examen.</p>
+      <p id="sin-examenes" class="vacio" hidden>No hay exámenes en la hoja.</p>
+    </section>
+
+  </main>
+
+  <!-- Corregir datos -->
+  <dialog id="dlg" aria-labelledby="dlg-titulo" aria-describedby="dlg-texto">
+    <form id="form-corregir" novalidate>
+      <h2 id="dlg-titulo">Corregir datos</h2>
+      <p id="dlg-texto" class="ayuda">Se corrige en intentos y resultados. El alumno sigue sin cortar el examen.</p>
+      <div class="campo">
+        <label for="c-apellido" class="etiqueta-chica">Apellido</label>
+        <input id="c-apellido" type="text" maxlength="60" autocomplete="off" required>
+      </div>
+      <div class="campo">
+        <label for="c-nombre" class="etiqueta-chica">Nombre</label>
+        <input id="c-nombre" type="text" maxlength="60" autocomplete="off" required>
+      </div>
+      <div class="campo">
+        <label id="c-curso-etiqueta" for="c-curso" class="etiqueta-chica">Curso</label>
+        <select id="c-curso-lista" hidden></select>
+        <input id="c-curso" type="text" maxlength="30" autocomplete="off" required>
+      </div>
+      <p id="c-error" class="error" role="alert" hidden></p>
+      <div class="dialogo-acciones">
+        <button id="c-cancelar" class="boton boton-secundario" type="button">Cancelar</button>
+        <button id="c-guardar" class="boton boton-primario" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p id="anuncio" class="solo-lector" aria-live="assertive"></p>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const INTERVALO_MS = 10000;
+      const RESALTE_MS = 30000;
+      const CLAVE_EXAMEN = 'panel.examen';
+      const CLAVE_CURSO = 'panel.curso.';
+      const OTROS = '__otros';
+      const ETIQUETAS = { en_curso: 'En curso', entregado: 'Entregado', salidas: 'Cerrado por salidas', abandonado: 'Abandonado' };
+
+      const $ = id => document.getElementById(id);
+
+      const estado = {
+        examenes: [],
+        examen: '',
+        curso: 'todos',
+        pausado: false,
+        pidiendo: false,
+        error: false,
+        temporizador: null,
+        ultimo: null,            // { r, recibido }
+        salidasPrevias: new Map(),
+        resaltados: new Map(),
+        corrigiendo: null
+      };
+
+      // ───── Servidor ─────
+
+      function llamar(funcion, arg) {
+        return new Promise((resolver, rechazar) => {
+          const run = google.script.run.withSuccessHandler(resolver).withFailureHandler(rechazar);
+          if (arg === undefined) run[funcion]();
+          else run[funcion](arg);
+        });
+      }
+
+      function mostrarVista(id) {
+        document.querySelectorAll('.vista').forEach(v => { v.hidden = v.id !== id; });
+        $('estado-vivo').hidden = id !== 'v-panel';
+      }
+
+      function anunciar(texto) {
+        const a = $('anuncio');
+        a.textContent = '';
+        setTimeout(() => { a.textContent = texto; }, 50);
+      }
+
+      function el(etiqueta, clase, texto) {
+        const e = document.createElement(etiqueta);
+        if (clase) e.className = clase;
+        if (texto !== undefined && texto !== null) e.textContent = texto;
+        return e;
+      }
+
+      const normalizar = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const nota = n => String(n).replace('.', ',');
+
+      // ───── Configuración ─────
+
+      async function arrancar() {
+        let c;
+        try {
+          c = await llamar('configuracion');
+        } catch (e) {
+          mostrarConfig('No se pudo conectar con el panel. Recargá la página.');
+          return;
+        }
+        if (c.configurada) cargarExamenes();
+        else mostrarConfig(c.mensaje);
+      }
+
+      function mostrarConfig(mensaje) {
+        mostrarVista('v-config');
+        $('config-error').textContent = mensaje || '';
+        $('config-error').hidden = !mensaje;
+      }
+
+      $('form-config').addEventListener('submit', async e => {
+        e.preventDefault();
+        const boton = $('config-guardar');
+        boton.disabled = true;
+        boton.textContent = 'Verificando…';
+        $('config-error').hidden = true;
+        try {
+          const r = await llamar('guardarHoja', $('hoja').value);
+          if (r.ok) cargarExamenes();
+          else mostrarConfig(r.mensaje);
+        } catch (err) {
+          mostrarConfig('No se pudo guardar. Probá de nuevo.');
+        }
+        boton.disabled = false;
+        boton.textContent = 'Guardar';
+      });
+
+      // ───── Exámenes ─────
+
+      async function cargarExamenes() {
+        mostrarVista('v-carga');
+        let r;
+        try {
+          r = await llamar('examenes');
+        } catch (e) {
+          mostrarConfig('No se pudo leer la hoja. Revisá que siga existiendo y pegá de nuevo su URL.');
+          return;
+        }
+        mostrarVista('v-panel');
+        estado.examenes = r.examenes || [];
+        const select = $('examen');
+        select.textContent = '';
+        $('sin-examenes').hidden = estado.examenes.length > 0;
+        estado.examenes.forEach(ex => {
+          const o = document.createElement('option');
+          o.value = ex.id;
+          o.textContent = ex.id + (ex.activo ? '' : ' (inactivo)');
+          select.appendChild(o);
+        });
+        let guardado = null;
+        try { guardado = localStorage.getItem(CLAVE_EXAMEN); } catch (e) { /* nada */ }
+        const elegido = estado.examenes.find(ex => ex.id === guardado) || estado.examenes.find(ex => ex.activo) || estado.examenes[0];
+        if (elegido) {
+          select.value = elegido.id;
+          elegirExamen(elegido.id);
+        }
+      }
+
+      function elegirExamen(id) {
+        estado.examen = id;
+        estado.ultimo = null;
+        estado.salidasPrevias = new Map();
+        estado.resaltados = new Map();
+        estado.curso = 'todos';
+        try {
+          localStorage.setItem(CLAVE_EXAMEN, id);
+          estado.curso = localStorage.getItem(CLAVE_CURSO + id) || 'todos';
+        } catch (e) { /* nada */ }
+        $('cursos').hidden = true;
+        dibujarCabecera();
+        $('lista').textContent = '';
+        $('tabla-cuerpo').textContent = '';
+        $('vacio').hidden = true;
+        actualizar();
+      }
+
+      function dibujarCabecera() {
+        const ex = estado.examenes.find(e => e.id === estado.examen);
+        if (!ex) return;
+        $('examen-titulo').textContent = ex.titulo || ex.id;
+        const datos = $('examen-datos');
+        datos.textContent = [ex.materia, ex.pin ? 'PIN ' + ex.pin : '', ex.horario].filter(Boolean).join(' · ');
+        datos.append(' ');
+        datos.appendChild(el('span', 'chip ' + (ex.activo ? 'chip-activo' : 'chip-inactivo'), ex.activo ? 'Activo' : 'Inactivo'));
+      }
+
+      $('examen').addEventListener('change', e => elegirExamen(e.target.value));
+      $('buscar').addEventListener('input', () => { if (estado.ultimo) dibujarAlumnos(estado.ultimo.r.alumnos); });
+
+      // ───── En vivo ─────
+
+      async function actualizar() {
+        if (estado.pidiendo || !estado.examen) return;
+        clearTimeout(estado.temporizador);
+        estado.pidiendo = true;
+        const examen = estado.examen;
+        try {
+          const r = await llamar('enVivo', examen);
+          estado.error = false;
+          if (examen === estado.examen) procesar(r);
+        } catch (e) {
+          estado.error = true;
+        }
+        estado.pidiendo = false;
+        dibujarTiempos();
+        programar();
+      }
+
+      function programar() {
+        clearTimeout(estado.temporizador);
+        if (!estado.pausado && document.visibilityState === 'visible') {
+          estado.temporizador = setTimeout(actualizar, INTERVALO_MS);
+        }
+      }
+
+      function procesar(r) {
+        // Salidas nuevas desde la última actualización.
+        const nuevas = [];
+        r.alumnos.forEach(a => {
+          const previa = estado.salidasPrevias.get(a.id);
+          if (previa !== undefined && a.salidas > previa) {
+            estado.resaltados.set(a.id, Date.now());
+            nuevas.push(a);
+          }
+          estado.salidasPrevias.set(a.id, a.salidas);
+        });
+        if (nuevas.length) {
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          anunciar('Salida: ' + nuevas.map(a => a.apellido + ', ' + a.nombre).join('; ') + '.');
+        }
+
+        estado.ultimo = { r: r, recibido: Date.now() };
+        dibujarAlumnos(r.alumnos);
+      }
+
+      // ───── Cursos ─────
+
+      // Para comparar cursos: sin tildes, espacios ni símbolos ("5° 1°" = "5 1").
+      const claveCurso = t => normalizar(t).replace(/[^a-z0-9]/g, '');
+
+      function examenActual() {
+        return estado.examenes.find(e => e.id === estado.examen) || null;
+      }
+
+      // Los cursos del examen (columna `cursos`) o, si no tiene, los que escribieron los alumnos.
+      function gruposDeCurso(alumnos) {
+        const ex = examenActual();
+        const delExamen = ((ex && ex.cursos) || []).map(c => ({ clave: claveCurso(c), nombre: c }));
+        let grupos = delExamen;
+        if (!grupos.length) {
+          const vistos = new Map();
+          alumnos.forEach(a => { const k = claveCurso(a.curso); if (k && !vistos.has(k)) vistos.set(k, a.curso); });
+          grupos = Array.from(vistos, ([clave, nombre]) => ({ clave: clave, nombre: nombre }))
+            .sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
+        }
+        if (delExamen.length) {
+          const claves = new Set(delExamen.map(g => g.clave));
+          if (alumnos.some(a => !claves.has(claveCurso(a.curso)))) grupos = grupos.concat([{ clave: OTROS, nombre: 'Otros' }]);
+        }
+        return grupos;
+      }
+
+      function estaEnCurso(a, clave, grupos) {
+        if (clave === 'todos') return true;
+        const k = claveCurso(a.curso);
+        if (clave === OTROS) return !grupos.some(g => g.clave !== OTROS && g.clave === k);
+        return k === clave;
+      }
+
+      function dibujarPildoras(grupos, todos) {
+        const caja = $('cursos');
+        caja.textContent = '';
+        caja.hidden = grupos.length < 2;
+        if (caja.hidden) return;
+        [{ clave: 'todos', nombre: 'Todos' }].concat(grupos).forEach(g => {
+          const b = el('button', 'pildora', g.nombre);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(estado.curso === g.clave));
+          b.appendChild(el('span', 'pildora-n', todos.filter(a => estaEnCurso(a, g.clave, grupos)).length));
+          b.addEventListener('click', () => {
+            estado.curso = g.clave;
+            try { localStorage.setItem(CLAVE_CURSO + estado.examen, g.clave); } catch (e) { /* nada */ }
+            dibujarAlumnos(estado.ultimo.r.alumnos);
+          });
+          caja.appendChild(b);
+        });
+      }
+
+      function dibujarContadores(alumnos) {
+        const contar = est => alumnos.filter(a => a.estado === est).length;
+        const notas = alumnos.filter(a => a.estado === 'entregado' && a.nota !== null).map(a => a.nota);
+        $('k-en_curso').textContent = contar('en_curso');
+        $('k-entregados').textContent = contar('entregado');
+        $('k-salidas').textContent = contar('salidas');
+        $('k-promedio').textContent = notas.length
+          ? nota(Math.round((10 * notas.reduce((s, n) => s + n, 0)) / notas.length) / 10)
+          : '—';
+      }
+
+      function ahoraServidor() {
+        const u = estado.ultimo;
+        return u ? u.r.ahora + (Date.now() - u.recibido) : Date.now();
+      }
+
+      function haceCuanto(ms) {
+        const s = Math.max(0, Math.round(ms / 1000));
+        if (s < 60) return 'hace ' + s + ' s';
+        const m = Math.round(s / 60);
+        if (m < 60) return 'hace ' + m + ' min';
+        return 'hace ' + Math.round(m / 60) + ' h';
+      }
+
+      function resaltado(a) {
+        return estado.resaltados.has(a.id) && Date.now() - estado.resaltados.get(a.id) < RESALTE_MS;
+      }
+
+      function chipDe(a) {
+        if (a.estado === 'en_curso' && resaltado(a) && a.ultimaSalida) {
+          const c = el('span', 'chip chip-salio');
+          c.dataset.salio = a.ultimaSalida;
+          return c;
+        }
+        const texto = ETIQUETAS[a.estado] + (a.estado === 'entregado' && a.nota !== null ? ' · ' + nota(a.nota) : '');
+        return el('span', 'chip chip-' + a.estado, texto);
+      }
+
+      function barraAvance(a) {
+        const hechas = a.estado === 'en_curso' ? Math.max(0, (a.pregunta || 1) - 1) : a.total;
+        const b = el('span', 'avance');
+        b.setAttribute('aria-hidden', 'true');
+        const relleno = el('span');
+        relleno.style.width = (a.total ? Math.round((100 * hechas) / a.total) : 0) + '%';
+        b.appendChild(relleno);
+        return b;
+      }
+
+      function puntosSalidas(a) {
+        const p = el('span', 'puntos');
+        p.setAttribute('role', 'img');
+        p.setAttribute('aria-label', 'Salidas: ' + a.salidas + ' de ' + a.max_salidas);
+        for (let i = 0; i < a.max_salidas; i++) p.appendChild(el('span', i < a.salidas ? 'usado' : ''));
+        return p;
+      }
+
+      function textoAvance(a) {
+        if (a.estado !== 'en_curso') return a.total + ' / ' + a.total;
+        return a.enPausa ? 'En aviso' : a.pregunta + ' / ' + a.total;
+      }
+
+      function botonCorregir(a) {
+        const b = el('button', 'enlace', 'Corregir');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Corregir datos de ' + a.apellido + ', ' + a.nombre);
+        b.addEventListener('click', () => abrirCorreccion(a));
+        return b;
+      }
+
+      function dibujarAlumnos(todos) {
+        const grupos = gruposDeCurso(todos);
+        if (estado.curso !== 'todos' && !grupos.some(g => g.clave === estado.curso)) estado.curso = 'todos';
+        dibujarPildoras(grupos, todos);
+        const delCurso = todos.filter(a => estaEnCurso(a, estado.curso, grupos));
+        dibujarContadores(delCurso);
+
+        const filtro = normalizar($('buscar').value.trim());
+        const alumnos = filtro ? delCurso.filter(a => normalizar(a.apellido + ' ' + a.nombre).includes(filtro)) : delCurso;
+        $('vacio').hidden = alumnos.length > 0;
+        $('vacio').textContent = !todos.length ? 'Todavía no entró nadie a este examen.'
+          : !delCurso.length ? 'Todavía no entró nadie de este curso.'
+          : 'Nadie coincide con la búsqueda.';
+
+        // Celu: tarjetas
+        const lista = $('lista');
+        lista.textContent = '';
+        alumnos.forEach(a => {
+          const li = el('li', 'alumno es-' + a.estado + (resaltado(a) ? ' es-salida-nueva' : ''));
+          li.append(el('p', 'alumno-nombre', a.apellido + ', ' + a.nombre), chipDe(a));
+          const meta = el('p', 'alumno-meta');
+          meta.appendChild(el('span', '', a.curso));
+          if (a.estado === 'en_curso') {
+            meta.appendChild(el('span', '', a.enPausa ? 'En aviso' : 'Preg. ' + a.pregunta + '/' + a.total));
+            // Sin actividad hace más de un minuto: se muestra, para ver quién está trabado.
+            if (ahoraServidor() - a.actividad > 60000) meta.appendChild(el('span', 'actividad quieto', '')).dataset.actividad = a.actividad;
+          } else {
+            meta.appendChild(el('span', 'actividad', '')).dataset.actividad = a.actividad;
+          }
+          meta.appendChild(barraAvance(a));
+          if (a.codigo) meta.appendChild(el('span', 'codigo', a.codigo));
+          else meta.appendChild(puntosSalidas(a));
+          meta.appendChild(botonCorregir(a));
+          li.appendChild(meta);
+          lista.appendChild(li);
+        });
+
+        // Compu: tabla
+        const cuerpo = $('tabla-cuerpo');
+        cuerpo.textContent = '';
+        alumnos.forEach(a => {
+          const tr = el('tr', resaltado(a) ? 'es-salida-nueva' : '');
+          const td = (clase, contenido) => {
+            const c = el('td', clase);
+            if (contenido instanceof Node) c.appendChild(contenido);
+            else c.textContent = contenido;
+            tr.appendChild(c);
+            return c;
+          };
+          td('nombre', a.apellido + ', ' + a.nombre);
+          td('mono', a.curso);
+          td('mono', textoAvance(a));
+          td('', puntosSalidas(a));
+          td('', chipDe(a));
+          td('mono', '').appendChild(el('span', 'actividad')).dataset.actividad = a.actividad;
+          td('mono' + (a.nota !== null && a.nota < 6 ? ' nota-baja' : ''), a.nota === null ? '—' : nota(a.nota));
+          td('codigo', a.codigo || '—');
+          td('', botonCorregir(a));
+          cuerpo.appendChild(tr);
+        });
+        dibujarTiempos();
+      }
+
+      // Tiempos relativos al reloj del servidor (evita diferencias con el reloj del celu).
+      function dibujarTiempos() {
+        const ahora = ahoraServidor();
+        document.querySelectorAll('.actividad').forEach(s => {
+          s.textContent = haceCuanto(ahora - Number(s.dataset.actividad));
+        });
+        document.querySelectorAll('[data-salio]').forEach(s => {
+          s.textContent = 'Salió ' + haceCuanto(ahora - Number(s.dataset.salio));
+        });
+        const ev = $('estado-vivo');
+        ev.classList.toggle('es-error', estado.error);
+        ev.classList.toggle('es-pausa', estado.pausado && !estado.error);
+        if (estado.error) ev.textContent = 'Sin conexión · reintenta en 10 s';
+        else if (estado.pausado) ev.textContent = 'En pausa';
+        else if (estado.ultimo) ev.textContent = 'En vivo · ' + haceCuanto(Date.now() - estado.ultimo.recibido);
+        else ev.textContent = 'En vivo';
+      }
+
+      setInterval(dibujarTiempos, 1000);
+
+      $('estado-vivo').addEventListener('click', actualizar);
+
+      $('pausa').addEventListener('click', () => {
+        estado.pausado = !estado.pausado;
+        $('pausa').textContent = estado.pausado ? 'Seguir' : 'Pausar';
+        $('pausa').setAttribute('aria-pressed', String(estado.pausado));
+        if (estado.pausado) clearTimeout(estado.temporizador);
+        else actualizar();
+        dibujarTiempos();
+      });
+
+      // Solo se actualiza mientras la página está visible.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && !estado.pausado) actualizar();
+        else clearTimeout(estado.temporizador);
+      });
+
+      // ───── Corregir datos ─────
+
+      function abrirCorreccion(a) {
+        estado.corrigiendo = a;
+        $('c-apellido').value = a.apellido;
+        $('c-nombre').value = a.nombre;
+        $('c-curso').value = a.curso;
+
+        // Si el examen tiene cursos, el curso se elige de un desplegable.
+        const ex = examenActual();
+        const cursos = (ex && ex.cursos) || [];
+        const lista = $('c-curso-lista');
+        lista.textContent = '';
+        if (cursos.length) {
+          const actual = cursos.find(c => claveCurso(c) === claveCurso(a.curso));
+          (actual ? cursos : [a.curso].concat(cursos)).forEach(c => {
+            const o = document.createElement('option');
+            o.value = c;
+            o.textContent = c;
+            lista.appendChild(o);
+          });
+          lista.value = actual || a.curso;
+        }
+        lista.hidden = !cursos.length;
+        $('c-curso').hidden = cursos.length > 0;
+        $('c-curso-etiqueta').htmlFor = cursos.length ? 'c-curso-lista' : 'c-curso';
+        $('c-error').hidden = true;
+        $('c-guardar').disabled = false;
+        $('c-guardar').textContent = 'Guardar';
+        $('dlg').showModal();
+        $('c-apellido').focus();
+      }
+
+      $('c-cancelar').addEventListener('click', () => $('dlg').close());
+
+      $('form-corregir').addEventListener('submit', async e => {
+        e.preventDefault();
+        const a = estado.corrigiendo;
+        if (!a) return;
+        const boton = $('c-guardar');
+        boton.disabled = true;
+        boton.textContent = 'Guardando…';
+        $('c-error').hidden = true;
+        let r;
+        try {
+          r = await llamar('corregir', {
+            id: a.id, fila: a.fila,
+            apellido: $('c-apellido').value, nombre: $('c-nombre').value,
+            curso: $('c-curso-lista').hidden ? $('c-curso').value : $('c-curso-lista').value
+          });
+        } catch (err) {
+          r = { ok: false, mensaje: 'No se pudo guardar. Probá de nuevo.' };
+        }
+        boton.disabled = false;
+        boton.textContent = 'Guardar';
+        if (!r.ok) {
+          $('c-error').textContent = r.mensaje;
+          $('c-error').hidden = false;
+          return;
+        }
+        $('dlg').close();
+        anunciar('Datos corregidos.');
+        actualizar();
+      });
+
+      arrancar();
+    })();
+  </script>
+</body>
+</html>

@@ -155,7 +155,6 @@ function accionIniciar_(p) {
 
   const intento = {
     fila: null,
-    valores: null,
     clave: clave,
     token: nuevoToken_(),
     examen_id: ex.id,
@@ -356,6 +355,7 @@ function cerrar_(intento, cierre, ahora) {
   d.cerrado = ahora;
   d.codigo = nuevoCodigo_();
   intento.estado = 'cerrado';
+  releerAlumno_(intento);
 
   const calculo = calcular_(d);
   const hoja = hoja_('resultados');
@@ -650,11 +650,17 @@ function buscarIntento_(columna, valor) {
   return intentoDesdeFila_(mapa, valores, fila);
 }
 
+// Los datos del alumno se leen siempre de la fila: si el panel los corrige, se ven al instante.
 function intentoDesdeFila_(mapa, v, fila) {
   const creado = v[mapa.creado];
   return {
     fila: fila,
-    valores: v,
+    original: {
+      token: texto_(v[mapa.token]),
+      estado: texto_(v[mapa.estado]),
+      salidas: Number(v[mapa.salidas]) || 0,
+      datos: String(v[mapa.datos])
+    },
     clave: texto_(v[mapa.clave]),
     token: texto_(v[mapa.token]),
     examen_id: texto_(v[mapa.examen_id]),
@@ -668,32 +674,52 @@ function intentoDesdeFila_(mapa, v, fila) {
   };
 }
 
+// Fila nueva: se escribe completa. Después, solo las celdas que cambian: nunca apellido,
+// nombre, curso ni clave (los puede corregir el panel docente mientras el alumno responde).
 function guardarIntento_(intento) {
   const hoja = hoja_('intentos');
   const mapa = encabezados_(hoja, HOJAS.intentos);
-  const ancho = hoja.getLastColumn();
-  const fila = intento.valores ? intento.valores.slice(0, ancho) : new Array(ancho).fill('');
-  while (fila.length < ancho) fila.push('');
-  const poner = (columna, valor) => { fila[mapa[columna]] = valor; };
-  poner('clave', textoPlano_(intento.clave));
-  poner('token', textoPlano_(intento.token));
-  poner('examen_id', textoPlano_(intento.examen_id));
-  poner('apellido', textoPlano_(intento.apellido));
-  poner('nombre', textoPlano_(intento.nombre));
-  poner('curso', textoPlano_(intento.curso));
-  poner('estado', intento.estado);
-  poner('creado', new Date(intento.creado));
-  poner('actualizado', new Date());
-  poner('salidas', intento.salidas);
-  poner('datos', JSON.stringify(intento.datos));
+  const datos = JSON.stringify(intento.datos);
 
-  if (intento.fila) {
-    hoja.getRange(intento.fila, 1, 1, ancho).setValues([fila]);
-  } else {
+  if (!intento.fila) {
+    const fila = new Array(hoja.getLastColumn()).fill('');
+    const poner = (columna, valor) => { fila[mapa[columna]] = valor; };
+    poner('clave', textoPlano_(intento.clave));
+    poner('token', textoPlano_(intento.token));
+    poner('examen_id', textoPlano_(intento.examen_id));
+    poner('apellido', textoPlano_(intento.apellido));
+    poner('nombre', textoPlano_(intento.nombre));
+    poner('curso', textoPlano_(intento.curso));
+    poner('estado', intento.estado);
+    poner('creado', new Date(intento.creado));
+    poner('actualizado', new Date());
+    poner('salidas', intento.salidas);
+    poner('datos', datos);
     hoja.appendRow(fila);
     intento.fila = hoja.getLastRow();
+  } else {
+    const o = intento.original || {};
+    const cambios = { actualizado: new Date() };
+    if (intento.token !== o.token) cambios.token = textoPlano_(intento.token);
+    if (intento.estado !== o.estado) cambios.estado = intento.estado;
+    if (intento.salidas !== o.salidas) cambios.salidas = intento.salidas;
+    if (datos !== o.datos) cambios.datos = datos;
+    Object.keys(cambios).forEach(columna => {
+      hoja.getRange(intento.fila, mapa[columna] + 1).setValue(cambios[columna]);
+    });
   }
-  intento.valores = fila;
+  intento.original = { token: intento.token, estado: intento.estado, salidas: intento.salidas, datos: datos };
+}
+
+// Relee de la fila los datos del alumno (por si el panel los corrigió durante este pedido).
+function releerAlumno_(intento) {
+  if (!intento.fila) return;
+  const hoja = hoja_('intentos');
+  const mapa = encabezados_(hoja, HOJAS.intentos);
+  const v = hoja.getRange(intento.fila, 1, 1, hoja.getLastColumn()).getValues()[0];
+  intento.apellido = texto_(v[mapa.apellido]);
+  intento.nombre = texto_(v[mapa.nombre]);
+  intento.curso = texto_(v[mapa.curso]);
 }
 
 // ───────────────────────── Hoja: utilidades ─────────────────────────
