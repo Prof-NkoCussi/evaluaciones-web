@@ -489,13 +489,59 @@
     estado.pregunta = null;
     const r = resumen || {};
     $('fin-examen').textContent = [r.materia, r.titulo].filter(Boolean).join(' · ');
-    $('fin-alumno').textContent = [r.apellido, r.nombre].filter(Boolean).join(', ') + (r.curso ? ' · ' + r.curso : '');
+    const alumno = $('fin-alumno');
+    alumno.textContent = [r.apellido, r.nombre].filter(Boolean).join(', ');
+    if (r.curso) {
+      const curso = document.createElement('span');
+      curso.className = 'sin-corte';
+      curso.textContent = '· ' + r.curso;
+      alumno.append(' ', curso);
+    }
     $('fin-fecha').textContent = r.fecha || '';
+
+    // Número + inicio del enunciado y ✓ / ✗. Nunca la respuesta correcta ni la elegida.
+    const lista = $('fin-lista');
+    lista.textContent = '';
+    (r.items || []).forEach(it => lista.appendChild(itemFinal(it)));
+    lista.classList.toggle('es-densa', (r.items || []).length > 10);
+
     let puntaje = r.correctas + ' de ' + r.total + ' correctas';
     if (r.nota !== null && r.nota !== undefined) puntaje += ' · Nota: ' + Number(r.nota).toLocaleString('es-AR');
     $('fin-puntaje').textContent = puntaje;
+    $('fin-cierre').hidden = r.cierre !== 'salidas';
     $('fin-codigo').textContent = 'Código: ' + (r.codigo || '');
+
     mostrarPantalla('pantalla-fin');
+    $('fin-titulo').focus({ preventScroll: true });
+  }
+
+  function itemFinal(it) {
+    const li = document.createElement('li');
+    li.className = 'fin-item ' + (it.ok ? 'es-ok' : 'es-mal');
+
+    const numero = document.createElement('span');
+    numero.className = 'fin-n';
+    numero.textContent = it.n + ' ·';
+
+    const inicio = document.createElement('span');
+    inicio.className = 'fin-inicio';
+    inicio.textContent = it.inicio;
+
+    const marca = document.createElement('span');
+    marca.className = 'fin-marca';
+    marca.textContent = it.ok ? '✓' : '✗';
+    marca.setAttribute('aria-label', it.ok ? 'correcta' : 'incorrecta');
+
+    li.append(numero, inicio, marca);
+
+    const motivo = it.motivo === 'sin_tiempo' ? 'sin tiempo' : it.motivo === 'salida' ? 'anulada por salida' : '';
+    if (motivo) {
+      const m = document.createElement('span');
+      m.className = 'fin-motivo';
+      m.textContent = motivo;
+      li.appendChild(m);
+    }
+    return li;
   }
 
   // ───────── Anti-trampa ─────────

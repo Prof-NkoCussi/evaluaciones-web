@@ -115,13 +115,23 @@
 
     <!-- Fin -->
     <section id="pantalla-fin" class="pantalla pantalla-fin" hidden>
-      <h1 class="fin-titulo">Evaluación entregada</h1>
-      <p id="fin-examen" class="fin-examen"></p>
-      <p id="fin-alumno" class="fin-alumno"></p>
-      <p id="fin-fecha" class="fin-fecha"></p>
-      <p id="fin-puntaje" class="fin-puntaje"></p>
-      <p id="fin-codigo" class="fin-codigo"></p>
-      <p class="fin-captura">Sacale captura y subila a Classroom.</p>
+      <header class="fin-encabezado">
+        <h1 id="fin-titulo" class="fin-titulo" tabindex="-1">
+          <span class="fin-icono" aria-hidden="true">✓</span> Evaluación entregada
+        </h1>
+        <p id="fin-examen" class="fin-examen"></p>
+        <p id="fin-alumno" class="fin-alumno"></p>
+        <p id="fin-fecha" class="fin-fecha"></p>
+      </header>
+
+      <ul id="fin-lista" class="fin-lista" aria-label="Preguntas"></ul>
+
+      <div class="fin-pie">
+        <p id="fin-puntaje" class="fin-puntaje"></p>
+        <p id="fin-cierre" class="fin-cierre" hidden>Cerrado por salidas</p>
+        <p id="fin-codigo" class="fin-codigo"></p>
+        <p class="fin-captura">Sacale captura y subila a Classroom.</p>
+      </div>
     </section>
 
   </main>
