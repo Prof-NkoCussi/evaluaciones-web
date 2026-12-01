@@ -130,6 +130,7 @@ La primera vez pide la URL de la hoja (se copia de la barra del navegador). Tien
   - Filtro por curso: pastillas con cada curso de `cursos` (y "Otros", si alguien tiene un curso distinto).
   - Cuando hay una salida nueva, la tarjeta se resalta ("Salió hace 8 s").
   - **Corregir**: apellido, nombre y curso de un alumno, en el momento. Se corrige en `intentos` y en `resultados`; el alumno sigue sin cortar el examen. Si con la corrección queda igual a otro alumno del mismo examen, no se guarda.
+  - **Ver cartel**: en cada alumno entregado o cerrado por salidas, abre el mismo cartel final que vio el alumno (mismos datos y código), armado con su fila de `resultados`. Sirve para comparar con la captura que suben a Classroom. Nunca muestra la respuesta correcta ni lo que eligió.
   - **Desactivar / Activar examen**.
 - **Exámenes**: lista con un interruptor de `activo`, el **enlace para los alumnos** de cada examen (con **Copiar enlace**), el PIN tapado (se ve unos segundos con **Ver**; también en En vivo), y el formulario para crear o editar cada examen (id, materia, título, cursos, PIN, inicio, fin, salidas, mostrar nota). Al crear uno, el enlace aparece arriba, listo para compartir. El id va en minúsculas y con guiones, y no se puede cambiar si el examen ya tiene intentos o resultados.
 - **Preguntas**: las preguntas del examen elegido, para agregar, editar, borrar y reordenar. El formulario cambia según el tipo y muestra cómo la ve el alumno.

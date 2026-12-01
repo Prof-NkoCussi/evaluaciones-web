@@ -410,6 +410,47 @@
       dialog.ancho { width: min(46rem, calc(100% - 2rem)); }
     }
 
+    /* ───── Ver cartel: el mismo cartel final que ve el alumno ───── */
+
+    .cartel-dialogo { background: var(--fondo); padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); }
+    @media (min-width: 600px) { .cartel-dialogo { width: min(26rem, calc(100% - 2rem)); padding: 1.25rem; } }
+    .cartel { display: flex; flex-direction: column; gap: 0.875rem; }
+    .cartel-marca {
+      display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem;
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
+    }
+    .cartel-marca .marca-lado { margin-left: auto; display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; color: var(--sec); }
+    .cartel-marca .marca-lado::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--si); }
+    .cartel-cargando { display: flex; justify-content: center; padding: 2rem 0; }
+
+    .fin-tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta); overflow: hidden; }
+    .fin-cabecera { padding: 0.875rem 1.125rem; background: var(--acento); color: var(--superficie); }
+    .fin-titulo { display: flex; align-items: center; gap: 0.5rem; font-family: var(--titulos); font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
+    .fin-examen { margin-top: 0.125rem; font-size: 0.875rem; color: var(--acento-bg); }
+    .fin-alumno-fila { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.875rem 1.125rem; border-bottom: 1px solid var(--borde); }
+    .fin-alumno-datos { min-width: 0; }
+    .fin-alumno { font-family: var(--titulos); font-size: 1.0625rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .fin-fecha { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--sec); }
+    .fin-cierre { display: inline-block; margin-top: 0.375rem; padding: 0.125rem 0.625rem; border-radius: 999px; background: var(--no-bg); color: var(--no); font-size: 0.75rem; font-weight: 600; }
+    .fin-nota { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 4rem; padding: 0.375rem 0.875rem 0.5rem; border-radius: 12px; background: var(--si-bg); color: var(--si); }
+    .fin-nota-etiqueta { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+    .fin-nota strong { font-family: var(--titulos); font-size: 2rem; font-weight: 700; line-height: 1; }
+    .fin-lista { list-style: none; padding: 0.25rem 1.125rem; }
+    .fin-item { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto 1.5rem; align-items: center; column-gap: 0.5rem; padding: 0.3125rem 0; font-size: 0.9375rem; line-height: 1.35; }
+    .fin-item > * { grid-row: 1; }
+    .fin-item + .fin-item { border-top: 1px dashed var(--borde); }
+    .fin-n { grid-column: 1; font-family: var(--mono); font-size: 0.875rem; color: var(--sec); white-space: nowrap; }
+    .fin-inicio { grid-column: 2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .fin-motivo { grid-column: 3; font-size: 0.75rem; font-weight: 600; color: var(--no); white-space: nowrap; }
+    .fin-marca { grid-column: 4; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 6px; font-size: 0.8125rem; font-weight: 700; }
+    .es-ok .fin-marca { background: var(--si-bg); color: var(--si); }
+    .es-mal .fin-marca { background: var(--no-bg); color: var(--no); }
+    .fin-pie { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 1.125rem; background: var(--fondo); border-top: 1px solid var(--borde); }
+    .fin-puntaje { font-size: 0.875rem; color: var(--sec); }
+    .fin-puntaje strong { font-family: var(--mono); color: var(--tinta); }
+    .fin-codigo { padding: 0.3125rem 0.75rem; background: var(--superficie); border: 1px solid var(--borde-ctl); border-radius: 8px; font-family: var(--mono); font-size: 1rem; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
+    .fin-captura { text-align: center; font-size: 0.875rem; color: var(--sec); }
+
     .cargando {
       width: 2.25rem; height: 2.25rem; border: 3px solid var(--suave);
       border-top-color: var(--acento); border-radius: 50%;
@@ -689,6 +730,40 @@ Los textos no pueden tener | ni = (son separadores).</pre>
         <button id="pr-guardar" class="boton boton-primario" type="submit">Guardar</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Ver cartel -->
+  <dialog id="dlg-cartel" class="cartel-dialogo" aria-labelledby="cartel-titulo">
+    <div class="cartel">
+      <div class="cartel-marca">
+        <span class="marca-logo" aria-hidden="true">EW</span>
+        <span class="marca-nombre">Evaluaciones</span>
+        <span class="marca-lado">Entregado</span>
+      </div>
+      <div id="cartel-cargando" class="cartel-cargando"><div class="cargando" aria-hidden="true"></div><span class="solo-lector" role="status">Cargando el cartel…</span></div>
+      <p id="cartel-error" class="error" role="alert" hidden></p>
+      <article id="cartel-tarjeta" class="fin-tarjeta" hidden>
+        <header class="fin-cabecera">
+          <h2 id="cartel-titulo" class="fin-titulo"><span aria-hidden="true">✓</span> Evaluación entregada</h2>
+          <p id="cartel-examen" class="fin-examen"></p>
+        </header>
+        <div class="fin-alumno-fila">
+          <div class="fin-alumno-datos">
+            <p id="cartel-alumno" class="fin-alumno"></p>
+            <p id="cartel-fecha" class="fin-fecha"></p>
+            <p id="cartel-cierre" class="fin-cierre" hidden>Cerrado por salidas</p>
+          </div>
+          <p id="cartel-nota-caja" class="fin-nota"><span class="fin-nota-etiqueta">Nota</span> <strong id="cartel-nota"></strong></p>
+        </div>
+        <ul id="cartel-lista" class="fin-lista" aria-label="Preguntas"></ul>
+        <footer class="fin-pie">
+          <p id="cartel-puntaje" class="fin-puntaje"></p>
+          <p class="fin-codigo"><span class="solo-lector">Código: </span><span id="cartel-codigo"></span></p>
+        </footer>
+      </article>
+      <p id="cartel-captura" class="fin-captura" hidden>Sacale captura y subila a Classroom.</p>
+      <button id="cartel-cerrar" class="boton boton-secundario boton-ancho" type="button">Cerrar</button>
+    </div>
   </dialog>
 
   <!-- Confirmar -->
@@ -1182,6 +1257,16 @@ Los textos no pueden tener | ni = (son separadores).</pre>
         return a.enPausa ? 'En aviso' : a.pregunta + ' / ' + a.total;
       }
 
+      // "Ver cartel": solo para los que entregaron o se les cerró por salidas.
+      function botonCartel(a) {
+        if (!a.codigo || (a.estado !== 'entregado' && a.estado !== 'salidas')) return null;
+        const b = el('button', 'enlace', 'Ver cartel');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Ver el cartel final de ' + a.apellido + ', ' + a.nombre);
+        b.addEventListener('click', () => abrirCartel(a));
+        return b;
+      }
+
       function botonCorregir(a) {
         const b = el('button', 'enlace', 'Corregir');
         b.type = 'button';
@@ -1222,6 +1307,8 @@ Los textos no pueden tener | ni = (son separadores).</pre>
           meta.appendChild(barraAvance(a));
           if (a.codigo) meta.appendChild(el('span', 'codigo', a.codigo));
           else meta.appendChild(puntosSalidas(a));
+          const verCartel = botonCartel(a);
+          if (verCartel) meta.appendChild(verCartel);
           meta.appendChild(botonCorregir(a));
           li.appendChild(meta);
           ul.appendChild(li);
@@ -1247,7 +1334,9 @@ Los textos no pueden tener | ni = (son separadores).</pre>
           td('mono', '').appendChild(el('span', 'actividad')).dataset.actividad = a.actividad;
           td('mono' + (a.nota !== null && a.nota < 6 ? ' nota-baja' : ''), a.nota === null ? '—' : nota(a.nota));
           td('codigo', a.codigo || '—');
-          td('', botonCorregir(a));
+          const acciones = td('', botonCorregir(a));
+          const verCartel = botonCartel(a);
+          if (verCartel) acciones.insertBefore(verCartel, acciones.firstChild);
           cuerpo.appendChild(tr);
         });
         dibujarTiempos();
@@ -1296,6 +1385,72 @@ Los textos no pueden tener | ni = (son separadores).</pre>
         if (document.visibilityState === 'visible' && !estado.pausado && estado.tab === 'vivo') actualizar();
         else clearTimeout(estado.temporizador);
       });
+
+      // ───── Ver cartel ─────
+
+      // "29/11/2026 17:50" → "dom 29/11/2026 · 17:50" (igual que el cartel del alumno)
+      function fechaConDia(fecha) {
+        const m = String(fecha || '').match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}:\d{2})/);
+        if (!m) return fecha || '';
+        const dia = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]))
+          .toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '');
+        return dia + ' ' + m[1] + '/' + m[2] + '/' + m[3] + ' · ' + m[4];
+      }
+
+      async function abrirCartel(a) {
+        $('cartel-tarjeta').hidden = true;
+        $('cartel-captura').hidden = true;
+        $('cartel-error').hidden = true;
+        $('cartel-cargando').hidden = false;
+        $('dlg-cartel').showModal();
+        $('cartel-cerrar').focus();
+        let r;
+        try {
+          r = await llamar('cartel', { codigo: a.codigo, id: a.id, fila: a.fila });
+        } catch (e) {
+          r = { ok: false, mensaje: 'No se pudo leer el resultado. Probá de nuevo.' };
+        }
+        $('cartel-cargando').hidden = true;
+        if (!r.ok) {
+          $('cartel-error').textContent = r.mensaje;
+          $('cartel-error').hidden = false;
+          return;
+        }
+        dibujarCartel(r.resumen);
+      }
+
+      // El mismo armado que mostrarFin() del examen: ✓ / ✗ por pregunta, nunca la respuesta.
+      function dibujarCartel(r) {
+        $('cartel-examen').textContent = [r.materia, r.titulo].filter(Boolean).join(' · ');
+        $('cartel-alumno').textContent = [r.apellido, r.nombre].filter(Boolean).join(', ');
+        $('cartel-fecha').textContent = [r.curso, fechaConDia(r.fecha)].filter(Boolean).join(' · ');
+        $('cartel-cierre').hidden = r.cierre !== 'salidas';
+
+        const conNota = r.nota !== null && r.nota !== undefined;
+        $('cartel-nota-caja').hidden = !conNota;
+        $('cartel-nota').textContent = conNota ? Number(r.nota).toLocaleString('es-AR') : '';
+
+        const ul = $('cartel-lista');
+        ul.textContent = '';
+        (r.items || []).forEach(it => {
+          const li = el('li', 'fin-item ' + (it.ok ? 'es-ok' : 'es-mal'));
+          const marca = el('span', 'fin-marca', it.ok ? '✓' : '✗');
+          marca.setAttribute('aria-label', it.ok ? 'correcta' : 'incorrecta');
+          li.append(el('span', 'fin-n', it.n), el('span', 'fin-inicio', it.inicio), marca);
+          const motivo = it.motivo === 'sin_tiempo' ? 'sin tiempo' : it.motivo === 'salida' ? 'anulada por salida' : '';
+          if (motivo) li.appendChild(el('span', 'fin-motivo', motivo));
+          ul.appendChild(li);
+        });
+
+        const puntaje = $('cartel-puntaje');
+        puntaje.textContent = '';
+        puntaje.append(el('strong', '', r.correctas), ' de ' + r.total + ' correctas');
+        $('cartel-codigo').textContent = r.codigo || '';
+        $('cartel-tarjeta').hidden = false;
+        $('cartel-captura').hidden = false;
+      }
+
+      $('cartel-cerrar').addEventListener('click', () => $('dlg-cartel').close());
 
       // ───── Corregir datos ─────
 

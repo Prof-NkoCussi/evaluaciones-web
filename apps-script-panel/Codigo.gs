@@ -724,6 +724,101 @@ function alumnoDesdeFila_(mapa, v, fila) {
   };
 }
 
+// ───────────────────────── Ver cartel ─────────────────────────
+
+// El mismo cartel final que vio el alumno, armado con su fila de `resultados` (por el código).
+// El texto de cada pregunta sale de la copia que guardó el intento (lo que vio el alumno); si no está,
+// de la pestaña `preguntas`. Nunca devuelve la respuesta correcta ni lo que eligió el alumno.
+// { codigo, id, fila } (id y fila: los del intento, para encontrarlo rápido)
+function cartel(d) {
+  const codigo = texto_(d && d.codigo);
+  if (!codigo) return { ok: false, mensaje: 'Ese alumno todavía no entregó.' };
+  const libro = libro_();
+
+  const res = libro.getSheetByName('resultados');
+  const mres = encabezados_(res, ['fecha', 'examen_id', 'apellido', 'nombre', 'curso', 'nota', 'puntaje', 'total', 'cierre', 'codigo', 'detalle']);
+  const ultima = res.getLastRow();
+  const celda = ultima < 2 ? null : res
+    .getRange(2, mres.codigo + 1, ultima - 1, 1)
+    .createTextFinder(codigo)
+    .matchCase(true)
+    .matchEntireCell(true)
+    .findNext();
+  if (!celda) return { ok: false, mensaje: 'No se encontró su resultado en la hoja.' };
+  const v = res.getRange(celda.getRow(), 1, 1, res.getLastColumn()).getValues()[0];
+  const examenId = texto_(v[mres.examen_id]);
+  let detalle = [];
+  try {
+    detalle = JSON.parse(v[mres.detalle]) || [];
+  } catch (err) {
+    detalle = [];
+  }
+
+  // Copia del examen que guardó el intento: enunciados en el orden en que le salieron, materia, título y si mostraba la nota.
+  let copia = null;
+  try {
+    const hoja = libro.getSheetByName('intentos');
+    const mapa = encabezados_(hoja, COLUMNAS_INTENTOS);
+    const fila = d.id ? ubicarIntento_(hoja, mapa, String(d.id), Number(d.fila)) : null;
+    if (fila) {
+      const datos = JSON.parse(hoja.getRange(fila, mapa.datos + 1).getValue());
+      if (datos && datos.codigo === codigo) copia = datos;
+    }
+  } catch (err) {
+    copia = null;
+  }
+
+  const enunciadoDe = {};
+  if (!copia) {
+    leerTabla_(libro.getSheetByName('preguntas')).forEach(f => {
+      if (normalizar_(f.examen_id) === normalizar_(examenId)) enunciadoDe[texto_(f.n)] = texto_(f.enunciado);
+    });
+  }
+  const examen = leerTabla_(libro.getSheetByName('examenes')).find(f => normalizar_(f.id) === normalizar_(examenId)) || {};
+  const info = (copia && copia.examen) || {
+    materia: texto_(examen.materia),
+    titulo: texto_(examen.titulo),
+    mostrar_nota: siNo_(examen.mostrar_nota, true)
+  };
+
+  // Solo las preguntas que le salieron (las pendientes no las vio).
+  const items = detalle
+    .filter(x => x && x.estado !== 'pendiente')
+    .map(x => {
+      const it = copia && copia.items && copia.items[x.n - 1];
+      const enunciado = it ? it.enunciado : (enunciadoDe[texto_(x.pregunta)] || 'Pregunta ' + x.n);
+      return { n: x.n, inicio: inicioDe_(enunciado), ok: x.ok === true, motivo: x.salida ? 'salida' : (x.sin_tiempo ? 'sin_tiempo' : null) };
+    });
+
+  const fecha = v[mres.fecha];
+  return {
+    ok: true,
+    resumen: {
+      materia: info.materia,
+      titulo: info.titulo,
+      apellido: texto_(v[mres.apellido]),
+      nombre: texto_(v[mres.nombre]),
+      curso: texto_(v[mres.curso]),
+      fecha: esFecha_(fecha) ? Utilities.formatDate(fecha, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') : texto_(fecha),
+      items: items,
+      correctas: Number(v[mres.puntaje]) || 0,
+      total: Number(v[mres.total]) || items.length,
+      nota: info.mostrar_nota ? Number(v[mres.nota]) : null,
+      cierre: texto_(v[mres.cierre]),
+      codigo: codigo
+    }
+  };
+}
+
+// Primeros ~40 caracteres, cortados en palabra (igual que el cartel del alumno).
+function inicioDe_(enunciado) {
+  const t = texto_(enunciado).replace(/\s+/g, ' ');
+  if (t.length <= 40) return t;
+  let corte = t.lastIndexOf(' ', 40);
+  if (corte < 20) corte = 40;
+  return t.slice(0, corte).replace(/[\s.,;:¿¡(\-]+$/, '') + '…';
+}
+
 // ───────────────────────── Corregir datos ─────────────────────────
 
 // { id, fila, apellido, nombre, curso } → corrige en `intentos` y en `resultados` y recalcula la clave.
