@@ -141,7 +141,7 @@ La primera vez pide la URL de la hoja (se copia de la barra del navegador). Tien
   - Filtro por curso: pastillas con cada curso de `cursos` (y "Otros", si alguien tiene un curso distinto).
   - Cuando hay una salida nueva, la tarjeta se resalta ("Salió hace 8 s").
   - **Corregir**: apellido, nombre y curso de un alumno, en el momento. Se corrige en `intentos` y en `resultados`; el alumno sigue sin cortar el examen. Si con la corrección queda igual a otro alumno del mismo examen, no se guarda.
-  - **Ver cartel**: en cada alumno entregado o cerrado por salidas, abre el mismo cartel final que vio el alumno (mismos datos y código), armado con su fila de `resultados`. Sirve para comparar con la captura que suben a Classroom. Nunca muestra la respuesta correcta ni lo que eligió.
+  - **Ver cartel**: en cada alumno entregado o cerrado por salidas, abre el mismo cartel final que vio el alumno (mismos datos y código), armado con su fila de `resultados`. Sirve para comparar con la captura que suben a Classroom. Nunca muestra la respuesta correcta ni lo que eligió. Con más de 20 preguntas, la lista va en dos columnas, como en el cartel del alumno.
   - **Desactivar / Activar examen**.
 - **Exámenes**: lista con un interruptor de `activo`, el **enlace para los alumnos** de cada examen (con **Copiar enlace**), el PIN tapado (se ve unos segundos con **Ver**; también en En vivo), y el formulario para crear o editar cada examen (id, materia, título, cursos, PIN, inicio, fin, salidas, mostrar nota). Al crear uno, el enlace aparece arriba, listo para compartir. El id va en minúsculas y con guiones, y no se puede cambiar si el examen ya tiene intentos o resultados.
 - **Preguntas**: las preguntas del examen elegido, para agregar, editar, borrar y reordenar. El formulario cambia según el tipo y muestra cómo la ve el alumno. Tiene un campo **Código (opcional)**, con su vista previa; las preguntas con código llevan el chip "código" en la lista.
@@ -205,6 +205,7 @@ renglón de código de ejemplo
 - Si se termina el tiempo, la pregunta se envía en blanco.
 - Si se corta la conexión, reintenta solo; si no puede, avisa y no avanza.
 - Al final: cartel con materia, título, datos del alumno, fecha, cada pregunta con ✓ / ✗, correctas, nota y código de verificación. Nunca muestra la respuesta correcta ni lo que eligió.
+- Con más de 20 preguntas, la lista del cartel va en dos columnas, numeradas de arriba abajo, para que entre en una pantalla de 360 × 640. Si falta lugar se acorta el inicio del enunciado, nunca la nota, el código ni el motivo: en los renglones "sin tiempo" o "anulada por salida" se ve el motivo completo, sin el inicio del enunciado. Con 20 o menos, el cartel no cambia.
 
 ### Anti-trampa
 

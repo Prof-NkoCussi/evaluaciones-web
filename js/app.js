@@ -24,6 +24,7 @@
   const ESPERAS_MS = [0, 1500, 4000];   // 3 intentos con espera creciente
   const LIMITE_PEDIDO_MS = 20000;
   const AVISO_SEG = 10;
+  const UNA_COLUMNA_HASTA = 20;          // cartel final: con más preguntas, la lista va en dos columnas
 
   const estado = {
     ev: '',
@@ -503,6 +504,7 @@
     lista.textContent = '';
     (r.items || []).forEach(it => lista.appendChild(itemFinal(it)));
     lista.classList.toggle('es-densa', (r.items || []).length > 10);
+    dosColumnas(lista);
 
     const conNota = r.nota !== null && r.nota !== undefined;
     $('fin-nota-caja').hidden = !conNota;
@@ -555,6 +557,24 @@
       li.appendChild(m);
     }
     return li;
+  }
+
+  // Más de UNA_COLUMNA_HASTA preguntas: dos columnas, de arriba abajo, para que el cartel entre en una pantalla.
+  // En los renglones con motivo, el motivo va completo y se saca el inicio del enunciado.
+  function dosColumnas(lista) {
+    const items = Array.from(lista.children);
+    const doble = items.length > UNA_COLUMNA_HASTA;
+    lista.classList.toggle('es-doble', doble);
+    if (!doble) {
+      lista.style.removeProperty('--filas');
+      return;
+    }
+    const filas = Math.ceil(items.length / 2);
+    lista.style.setProperty('--filas', filas);
+    items.forEach((li, i) => {
+      li.classList.toggle('es-tope', i === filas);   // primera de la segunda columna: sin línea arriba
+      li.classList.toggle('con-motivo', Boolean(li.querySelector('.fin-motivo')));
+    });
   }
 
   // ───────── Anti-trampa ─────────
