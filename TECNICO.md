@@ -72,6 +72,7 @@ Las pestañas y sus encabezados los crea la función `inicializar()` del script 
 | `respuesta` | Solo para `mc` (ver abajo). |
 | `puntos` | `1`. Cada pregunta vale 1 punto. |
 | `tiempo_seg` | Segundos para responder. |
+| `codigo` | Opcional. Bloque de código que se muestra debajo del enunciado (ver abajo). |
 
 Formato de cada tipo:
 
@@ -85,6 +86,16 @@ Formato de cada tipo:
 - Las preguntas salen en orden aleatorio para cada alumno.
 - Tiempos sugeridos: `mc` 30 a 45 s, `unir` 60 a 90 s, `ordenar` 45 a 60 s.
 - Las preguntas se pueden cargar también importando un CSV en la pestaña (**Archivo → Importar → Anexar a la hoja actual**), sin fila de encabezados.
+
+#### Bloque de código (columna `codigo`)
+
+- Es opcional y sirve para cualquier tipo. Si la celda está vacía, la pregunta se ve igual que siempre.
+- El alumno lo ve entre el enunciado y las opciones, en letra mono, sobre fondo gris claro y con los renglones numerados. Los renglones largos bajan de línea, sin scroll horizontal, y la continuación queda alineada con la sangría.
+- Se respeta la sangría y los renglones vacíos del medio. Solo se quitan los renglones vacíos del principio y del final y los espacios al final de cada renglón. Una tabulación se ve como 4 columnas.
+- Puede tener cualquier carácter, también `|` y `=`: va en su propia columna, no se separa.
+- Hasta **3000 caracteres por pregunta** y **20 000 por examen**, sumando todas sus preguntas. El motivo: cada intento guarda una copia de sus preguntas en una sola celda de `intentos`, y una celda admite hasta 50 000 caracteres. El panel controla estos límites; si se escribe a mano en la hoja, hay que respetarlos.
+- Para escribirlo a mano en la celda, cada renglón nuevo va con **Ctrl + Enter**. Es más cómodo cargarlo desde el panel.
+- La columna la agrega `inicializar()` al final de `preguntas`, con formato de texto. Si no está, todo funciona igual, sin código.
 
 ### Corrección
 
@@ -133,10 +144,10 @@ La primera vez pide la URL de la hoja (se copia de la barra del navegador). Tien
   - **Ver cartel**: en cada alumno entregado o cerrado por salidas, abre el mismo cartel final que vio el alumno (mismos datos y código), armado con su fila de `resultados`. Sirve para comparar con la captura que suben a Classroom. Nunca muestra la respuesta correcta ni lo que eligió.
   - **Desactivar / Activar examen**.
 - **Exámenes**: lista con un interruptor de `activo`, el **enlace para los alumnos** de cada examen (con **Copiar enlace**), el PIN tapado (se ve unos segundos con **Ver**; también en En vivo), y el formulario para crear o editar cada examen (id, materia, título, cursos, PIN, inicio, fin, salidas, mostrar nota). Al crear uno, el enlace aparece arriba, listo para compartir. El id va en minúsculas y con guiones, y no se puede cambiar si el examen ya tiene intentos o resultados.
-- **Preguntas**: las preguntas del examen elegido, para agregar, editar, borrar y reordenar. El formulario cambia según el tipo y muestra cómo la ve el alumno.
+- **Preguntas**: las preguntas del examen elegido, para agregar, editar, borrar y reordenar. El formulario cambia según el tipo y muestra cómo la ve el alumno. Tiene un campo **Código (opcional)**, con su vista previa; las preguntas con código llevan el chip "código" en la lista.
 - **Carga rápida**: se pegan varias preguntas juntas (formato abajo). El panel muestra la vista previa, marca los errores con el número de línea y recién entonces las agrega, numeradas a continuación de las que ya hay.
 
-**Validaciones**: `mc` con 2 opciones o más y una sola correcta; `unir` con 2 pares o más, sin repetidos; `ordenar` con 2 ítems o más; los textos de opciones, pares e ítems no pueden tener `|` ni `=` (son los separadores de la hoja). Un tiempo fuera de lo sugerido es un aviso, no un error. **Mientras haya alumnos rindiendo un examen, sus preguntas no se pueden cambiar**; si ya tiene resultados, el panel avisa antes de guardar.
+**Validaciones**: `mc` con 2 opciones o más y una sola correcta; `unir` con 2 pares o más, sin repetidos; `ordenar` con 2 ítems o más; los textos de opciones, pares e ítems no pueden tener `|` ni `=` (son los separadores de la hoja); el código, sí. El código, hasta 3000 caracteres por pregunta y 20 000 por examen. Si se quiere guardar código y en la hoja falta la columna `codigo`, el panel avisa que hay que ejecutar `inicializar()`. Un tiempo fuera de lo sugerido es un aviso, no un error. **Mientras haya alumnos rindiendo un examen, sus preguntas no se pueden cambiar**; si ya tiene resultados, el panel avisa antes de guardar.
 
 ### Formato de la carga rápida
 
@@ -166,12 +177,31 @@ Enunciado de ejemplo
 - `ordenar`: `1.`, `2.`… en el orden correcto.
 - Una línea en blanco separa las preguntas.
 
+**Código (opcional)**: justo después del enunciado, entre dos líneas con tres acentos graves.
+
+````
+## mc 40
+Enunciado de ejemplo
+```
+renglón de código de ejemplo
+
+    renglón con sangría
+```
+* Opción A
+- Opción B
+````
+
+- Adentro del bloque todo queda tal cual: renglones vacíos, sangría, `#`, `|`, `=`, `*` y `-`.
+- La línea que abre puede llevar el nombre de un lenguaje (` ```python `), que se ignora.
+- Va uno solo por pregunta, antes de las opciones. Si falta la línea ` ``` ` del final, el panel marca el error con la línea donde empieza el bloque.
+
 ---
 
 ## Para el alumno
 
 - Pantalla inicial: apellido, nombre, curso, PIN y las reglas, con la casilla "Leí las reglas".
 - Una pregunta por pantalla, con temporizador (aviso en los últimos 10 s) y botón "Confirmar y seguir". No se puede volver atrás.
+- Si la pregunta tiene código, aparece debajo del enunciado, con los renglones numerados.
 - Si se termina el tiempo, la pregunta se envía en blanco.
 - Si se corta la conexión, reintenta solo; si no puede, avisa y no avanza.
 - Al final: cartel con materia, título, datos del alumno, fecha, cada pregunta con ✓ / ✗, correctas, nota y código de verificación. Nunca muestra la respuesta correcta ni lo que eligió.
@@ -230,6 +260,8 @@ clasp create-deployment -i ID_DE_LA_IMPLEMENTACION -d "App web de evaluaciones"
 ```
 
 Para ver las implementaciones: `clasp list-deployments`.
+
+Si el cambio suma una columna a la hoja (como `codigo` en `preguntas`), después de subirlo hay que ejecutar `inicializar()` otra vez desde el editor. Agrega solo lo que falta, al final, y nunca borra datos.
 
 ### El panel docente
 

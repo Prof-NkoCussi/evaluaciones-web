@@ -3,6 +3,7 @@
 //   Preguntas.mostrar(pregunta, contenedor)  → dibuja la pregunta
 //   Preguntas.respuesta()                    → respuesta actual, o null si está en blanco
 //   Preguntas.bloquear(si)                   → deshabilita la interacción mientras se envía
+//   Preguntas.codigo(texto, caja)            → bloque de código opcional (vacío y oculto si no hay)
 window.Preguntas = (function () {
   'use strict';
 
@@ -365,6 +366,48 @@ window.Preguntas = (function () {
     };
   }
 
+  // ───────── Bloque de código (opcional) ─────────
+  // Renglones numerados, cargados siempre con textContent. Sin código: vacío y oculto.
+
+  function mostrarCodigo(texto, caja) {
+    if (!caja) return;
+    caja.textContent = '';
+    const codigo = typeof texto === 'string' ? texto.replace(/\r\n?/g, '\n') : '';
+    if (!codigo.trim()) {
+      caja.hidden = true;
+      return;
+    }
+    const renglones = codigo.split('\n');
+    caja.style.setProperty('--digitos', String(String(renglones.length).length));
+    renglones.forEach((renglon, i) => {
+      const visible = sinTabulaciones(renglon);
+      const fila = el('div', 'codigo-renglon');
+      const numero = el('span', 'codigo-n', String(i + 1));
+      numero.setAttribute('aria-hidden', 'true');
+      const linea = el('span', 'codigo-texto', visible);
+      // Si el renglón es largo y baja de línea, la continuación queda alineada con su sangría.
+      const sangria = visible.match(/^ */)[0].length;
+      if (sangria) linea.style.setProperty('--sangria', String(sangria));
+      fila.append(numero, linea);
+      caja.appendChild(fila);
+    });
+    caja.hidden = false;
+  }
+
+  // Tabulación → espacios hasta la próxima columna múltiplo de 4. Con la sangría colgante,
+  // el navegador mediría las tabulaciones desde otro borde y la sangría se vería corrida.
+  function sinTabulaciones(renglon) {
+    if (renglon.indexOf('\t') < 0) return renglon;
+    let salida = '';
+    let columna = 0;
+    for (const c of renglon) {
+      const n = c === '\t' ? 4 - (columna % 4) : 1;
+      salida += c === '\t' ? ' '.repeat(n) : c;
+      columna += n;
+    }
+    return salida;
+  }
+
   // ───────── Interfaz ─────────
 
   function mostrar(p, contenedor) {
@@ -398,5 +441,5 @@ window.Preguntas = (function () {
     }
   }
 
-  return { mostrar: mostrar, respuesta: respuesta, bloquear: bloquear };
+  return { mostrar: mostrar, respuesta: respuesta, bloquear: bloquear, codigo: mostrarCodigo };
 })();

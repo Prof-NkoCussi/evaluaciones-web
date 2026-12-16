@@ -10,7 +10,8 @@
 
 const HOJAS = {
   examenes: ['id', 'materia', 'titulo', 'cursos', 'pin', 'inicio', 'fin', 'max_salidas', 'mostrar_nota', 'activo'],
-  preguntas: ['examen_id', 'n', 'grupo', 'tipo', 'enunciado', 'opciones', 'respuesta', 'puntos', 'tiempo_seg'],
+  // `codigo` es opcional: no se pide en encabezados_(), así todo sigue andando sin esa columna.
+  preguntas: ['examen_id', 'n', 'grupo', 'tipo', 'enunciado', 'opciones', 'respuesta', 'puntos', 'tiempo_seg', 'codigo'],
   intentos: ['clave', 'token', 'examen_id', 'apellido', 'nombre', 'curso', 'estado', 'creado', 'actualizado', 'salidas', 'datos'],
   resultados: ['fecha', 'examen_id', 'apellido', 'nombre', 'curso', 'nota', 'puntaje', 'total', 'salidas', 'cierre', 'tiempo_total', 'codigo', 'detalle']
 };
@@ -491,6 +492,9 @@ function armarItem_(f) {
     motivo: null,
     seg: null
   };
+  // Bloque de código opcional: solo se guarda si tiene contenido.
+  const codigo = codigoDe_(f.codigo);
+  if (codigo) item.codigo = codigo;
 
   if (tipo === 'mc') {
     const r = parseInt(f.respuesta, 10);
@@ -535,6 +539,7 @@ function preguntaPublica_(d, i, ahora) {
     tiempo_seg: it.tiempo,
     tiempo_restante: Math.max(0, Math.ceil(it.tiempo - (ahora - it.entregada) / 1000))
   };
+  if (it.codigo) p.codigo = it.codigo; // los intentos anteriores no lo tienen: no se manda
   if (it.tipo === 'mc') p.opciones = it.opciones;
   else if (it.tipo === 'unir') {
     p.izquierda = it.izquierda;
@@ -787,6 +792,17 @@ function textoPlano_(v) {
   return t ? "'" + t : '';
 }
 
+// Bloque de código: a diferencia de texto_(), conserva la sangría, las tabulaciones y los
+// renglones vacíos del medio. Solo quita los renglones vacíos del principio y del final
+// y los espacios al final de cada renglón.
+function codigoDe_(v) {
+  if (v === null || v === undefined) return '';
+  return String(v)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/^\n+|\n+$/g, '');
+}
+
 function entero_(v, porDefecto, minimo) {
   const n = parseInt(v, 10);
   return isNaN(n) ? porDefecto : Math.max(minimo, n);
@@ -960,6 +976,7 @@ function inicializar() {
   columna('examenes', 'mostrar_nota').setDataValidation(lista(['SI', 'NO']));
   columna('examenes', 'activo').setDataValidation(lista(['SI', 'NO']));
   columna('preguntas', 'tipo').setDataValidation(lista(TIPOS));
+  columna('preguntas', 'codigo').setNumberFormat('@');
   columna('intentos', 'creado').setNumberFormat('dd/mm/yyyy hh:mm:ss');
   columna('intentos', 'actualizado').setNumberFormat('dd/mm/yyyy hh:mm:ss');
   columna('resultados', 'fecha').setNumberFormat('dd/mm/yyyy hh:mm');

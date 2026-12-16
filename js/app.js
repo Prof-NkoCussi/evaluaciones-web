@@ -394,6 +394,7 @@
     $('pregunta-numero').textContent = 'Pregunta ' + p.n + ' de ' + p.total;
     $('pregunta-numero').classList.remove('es-aviso');
     $('pregunta-enunciado').textContent = p.enunciado;
+    window.Preguntas.codigo(p.codigo, $('pregunta-codigo'));
 
     const caja = $('pregunta-mensaje');
     caja.hidden = !mensaje;

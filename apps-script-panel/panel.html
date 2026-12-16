@@ -345,6 +345,25 @@
     .previa-unir { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem 1.5rem; }
     .previa-nota { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--sec); }
 
+    /* Bloque de código (opcional), igual que en el examen: renglones numerados, los largos bajan de línea */
+    .previa-codigo {
+      margin: 0 0 0.75rem; padding: 0.75rem 0.875rem 0.75rem 0.625rem;
+      background: var(--suave); border-radius: var(--radio);
+      font-family: var(--mono); font-size: 0.875rem; line-height: 1.55; color: var(--tinta);
+    }
+    .codigo-renglon { display: grid; grid-template-columns: calc(var(--digitos, 1) * 1ch) minmax(0, 1fr); column-gap: 0.75rem; }
+    .codigo-n { text-align: right; color: var(--sec); font-variant-numeric: tabular-nums; }
+    .codigo-texto {
+      --colgante: min(calc((var(--sangria, 0) + 2) * 1ch), 16ch);
+      min-width: 0; min-height: 1.55em; padding-left: var(--colgante); text-indent: calc(-1 * var(--colgante));
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .campo textarea.codigo-campo {
+      min-height: 7rem; font-family: var(--mono); font-size: max(0.875rem, 16px); line-height: 1.5;
+      white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 4;
+    }
+    .chip-codigo { background: var(--suave); color: var(--sec); font-family: var(--mono); }
+
     /* ───── Carga rápida ───── */
 
     .carga-texto {
@@ -597,7 +616,11 @@ mc:       * la correcta  ·  - las incorrectas
 unir:     izquierda = derecha
 ordenar:  1. 2. 3. … en el orden correcto
 Una línea en blanco separa las preguntas.
-Los textos no pueden tener | ni = (son separadores).</pre>
+Los textos no pueden tener | ni = (son separadores).
+
+Código (opcional): justo después del enunciado,
+entre dos líneas ```. Adentro todo queda tal cual:
+sangría, renglones vacíos, #, |, =, * y -.</pre>
         </details>
 
         <p id="carga-resumen" class="etiqueta-chica" style="margin-top: 1rem" aria-live="polite"></p>
@@ -701,6 +724,12 @@ Los textos no pueden tener | ni = (son separadores).</pre>
       <div class="campo">
         <label for="pr-enunciado" class="etiqueta-chica">Enunciado</label>
         <textarea id="pr-enunciado" maxlength="1000"></textarea>
+      </div>
+      <div class="campo">
+        <label for="pr-codigo" class="etiqueta-chica">Código (opcional)</label>
+        <textarea id="pr-codigo" class="codigo-campo" wrap="off" spellcheck="false" autocapitalize="off"
+                  autocomplete="off" autocorrect="off" translate="no" aria-describedby="pr-codigo-ayuda"></textarea>
+        <p id="pr-codigo-ayuda" class="ayuda">Sale debajo del enunciado, con los renglones numerados. Se respeta la sangría.</p>
       </div>
       <div class="formulario-grilla">
         <div class="campo">
@@ -1743,6 +1772,7 @@ Los textos no pueden tener | ni = (son separadores).</pre>
           const meta = el('p', 'pregunta-meta');
           meta.appendChild(el('span', 'chip chip-tipo', p.tipo));
           if (p.grupo) meta.appendChild(el('span', 'chip chip-grupo', p.grupo));
+          if (p.codigo) meta.appendChild(el('span', 'chip chip-codigo', 'código'));
           meta.appendChild(el('span', '', p.tiempo ? p.tiempo + ' s' : '— s'));
           li.appendChild(meta);
           ul.appendChild(li);
@@ -1779,14 +1809,15 @@ Los textos no pueden tener | ni = (son separadores).</pre>
       function abrirPregunta(p) {
         estado.pregunta = p
           ? JSON.parse(JSON.stringify({ fila: p.fila, n: p.n, tipo: p.tipo, enunciado: p.enunciado, tiempo: p.tiempo, grupo: p.grupo,
-              opciones: p.opciones || [], pares: p.pares || [], items: p.items || [] }))
-          : { tipo: 'mc', enunciado: '', tiempo: 40, grupo: '', opciones: [{ texto: '', correcta: true }, { texto: '', correcta: false }], pares: [], items: [] };
+              codigo: p.codigo || '', opciones: p.opciones || [], pares: p.pares || [], items: p.items || [] }))
+          : { tipo: 'mc', enunciado: '', tiempo: 40, grupo: '', codigo: '', opciones: [{ texto: '', correcta: true }, { texto: '', correcta: false }], pares: [], items: [] };
         const b = estado.pregunta;
         if (!b.pares.length) b.pares = [{ izq: '', der: '' }, { izq: '', der: '' }];
         if (!b.items.length) b.items = ['', ''];
         if (!b.opciones.length) b.opciones = [{ texto: '', correcta: true }, { texto: '', correcta: false }];
         $('pr-titulo').textContent = p ? 'Editar pregunta ' + p.n : 'Agregar pregunta';
         $('pr-enunciado').value = b.enunciado;
+        $('pr-codigo').value = b.codigo;
         $('pr-tiempo').value = b.tiempo;
         $('pr-grupo').value = b.grupo;
         $('pr-errores').hidden = true;
@@ -1886,12 +1917,45 @@ Los textos no pueden tener | ni = (son separadores).</pre>
         if (campos.length) campos[b.tipo === 'unir' ? campos.length - 2 : campos.length - 1].focus();
       });
 
-      ['pr-enunciado', 'pr-tiempo', 'pr-grupo'].forEach(id => $(id).addEventListener('input', dibujarPrevia));
+      ['pr-enunciado', 'pr-codigo', 'pr-tiempo', 'pr-grupo'].forEach(id => $(id).addEventListener('input', dibujarPrevia));
+
+      // Bloque de código como lo ve el alumno: misma limpieza que hace el servidor al guardar,
+      // renglones numerados y todo con textContent. Sin código: null.
+      function bloqueCodigo(texto) {
+        const codigo = String(texto || '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '');
+        if (!codigo) return null;
+        const caja = el('div', 'previa-codigo');
+        caja.setAttribute('role', 'group');
+        caja.setAttribute('aria-label', 'Código');
+        caja.setAttribute('translate', 'no');
+        const renglones = codigo.split('\n');
+        caja.style.setProperty('--digitos', String(String(renglones.length).length));
+        renglones.forEach((renglon, i) => {
+          // Tabulación → espacios hasta la próxima columna múltiplo de 4 (igual que en el examen).
+          let texto = '';
+          let columna = 0;
+          for (const c of renglon) {
+            const n = c === '\t' ? 4 - (columna % 4) : 1;
+            texto += c === '\t' ? ' '.repeat(n) : c;
+            columna += n;
+          }
+          const fila = el('div', 'codigo-renglon');
+          const numero = el('span', 'codigo-n', String(i + 1));
+          numero.setAttribute('aria-hidden', 'true');
+          const linea = el('span', 'codigo-texto', texto);
+          const sangria = texto.match(/^ */)[0].length;
+          if (sangria) linea.style.setProperty('--sangria', String(sangria));
+          fila.append(numero, linea);
+          caja.appendChild(fila);
+        });
+        return caja;
+      }
 
       // Vista previa como la ve el alumno (sin marcar la correcta) + aviso de tiempo.
       function dibujarPrevia() {
         const b = estado.pregunta;
         b.enunciado = $('pr-enunciado').value;
+        b.codigo = $('pr-codigo').value;
         b.tiempo = $('pr-tiempo').value;
         b.grupo = $('pr-grupo').value;
 
@@ -1904,6 +1968,8 @@ Los textos no pueden tener | ni = (son separadores).</pre>
         previa.textContent = '';
         previa.appendChild(el('p', 'previa-etiqueta', INSTRUCCION[b.tipo]));
         previa.appendChild(el('p', 'previa-enunciado', b.enunciado || 'Enunciado…'));
+        const codigo = bloqueCodigo(b.codigo);
+        if (codigo) previa.appendChild(codigo);
         if (b.tipo === 'mc') {
           const ul = el('ul', 'previa-lista');
           b.opciones.forEach(o => {
@@ -1941,7 +2007,7 @@ Los textos no pueden tener | ni = (son separadores).</pre>
         const boton = $('pr-guardar');
         boton.disabled = true;
         boton.textContent = 'Guardando…';
-        const datos = { examenId: estado.examen, fila: b.fila, n: b.n, tipo: b.tipo, enunciado: b.enunciado, tiempo: Number(b.tiempo), grupo: b.grupo };
+        const datos = { examenId: estado.examen, fila: b.fila, n: b.n, tipo: b.tipo, enunciado: b.enunciado, tiempo: Number(b.tiempo), grupo: b.grupo, codigo: b.codigo };
         if (b.tipo === 'mc') datos.opciones = b.opciones;
         else if (b.tipo === 'unir') datos.pares = b.pares;
         else datos.items = b.items;
@@ -2021,6 +2087,7 @@ Los textos no pueden tener | ni = (son separadores).</pre>
           if (f.q) {
             li.appendChild(el('span', 'chip chip-tipo', f.q.tipo || '?'));
             if (f.q.grupo) li.appendChild(el('span', 'chip chip-grupo', f.q.grupo));
+            if (f.q.codigo) li.appendChild(el('span', 'chip chip-codigo', 'código'));
             li.appendChild(el('span', 'texto', f.q.enunciado || '(sin enunciado)'));
             li.appendChild(el('span', 'seg', isFinite(f.q.tiempo) && f.q.tiempo ? f.q.tiempo + ' s' : '— s'));
           } else {

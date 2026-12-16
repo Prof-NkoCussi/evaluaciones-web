@@ -55,9 +55,15 @@ function guardarHoja(texto) {
 // ───────────────────────── Exámenes ─────────────────────────
 
 const COLUMNAS_EXAMENES = ['id', 'materia', 'titulo', 'cursos', 'pin', 'inicio', 'fin', 'max_salidas', 'mostrar_nota', 'activo'];
+// `codigo` (opcional) no va en esta lista: sin esa columna, todo sigue andando.
 const COLUMNAS_PREGUNTAS = ['examen_id', 'n', 'grupo', 'tipo', 'enunciado', 'opciones', 'respuesta', 'puntos', 'tiempo_seg'];
 const TIPOS = ['mc', 'unir', 'ordenar'];
 const TIEMPOS_SUGERIDOS = { mc: [30, 45], unir: [60, 90], ordenar: [45, 60] };
+// Cada intento guarda una copia de sus preguntas en una sola celda de `intentos` (máx. 50 000 caracteres).
+const MAX_CODIGO = 3000;            // por pregunta
+const MAX_CODIGO_EXAMEN = 20000;    // entre todas las preguntas del examen
+const FALTA_COLUMNA_CODIGO = 'Falta la columna "codigo" en la pestaña preguntas. Para guardar código, abrí el editor ' +
+  'del script de la hoja (Extensiones → Apps Script) y ejecutá inicializar().';
 
 // Todos los exámenes, con lo que hace falta para la lista, el formulario y los bloqueos.
 function examenes() {
@@ -228,7 +234,7 @@ function preguntasDe(examenId) {
   return { ok: true, preguntas: lista, enCurso: estado.enCurso, resultados: estado.resultados };
 }
 
-// { examenId, fila (al editar) , n, tipo, enunciado, tiempo, grupo, opciones | pares | items }
+// { examenId, fila (al editar) , n, tipo, enunciado, tiempo, grupo, codigo, opciones | pares | items }
 function guardarPregunta(d) {
   const p = preguntaDesdeFormulario_(d);
   const v = validarPregunta_(p);
@@ -242,9 +248,15 @@ function guardarPregunta(d) {
     const mapa = encabezados_(hoja, COLUMNAS_PREGUNTAS);
     const propias = filasDelExamen_(hoja, d.examenId);
 
+    let actual = null;
     if (d.fila) {
-      const actual = propias.find(f => f._fila === Number(d.fila) && parseInt(f.n, 10) === Number(d.n));
+      actual = propias.find(f => f._fila === Number(d.fila) && parseInt(f.n, 10) === Number(d.n));
       if (!actual) return { ok: false, errores: ['La pregunta cambió en la hoja. Actualizá la lista.'] };
+    }
+    const problema = controlCodigo_(mapa, propias, [p.codigo], actual ? actual._fila : null);
+    if (problema) return { ok: false, errores: [problema] };
+
+    if (actual) {
       escribirFila_(hoja, mapa, actual._fila, haciaHoja_(p));
     } else {
       const n = propias.reduce((m, f) => Math.max(m, parseInt(f.n, 10) || 0), 0) + 1;
@@ -303,6 +315,23 @@ function filasDelExamen_(hoja, examenId) {
   return leerTabla_(hoja).filter(f => normalizar_(f.examen_id) === k && (texto_(f.enunciado) || texto_(f.opciones)));
 }
 
+// Antes de guardar código: tiene que existir la columna y el examen no puede pasarse del total.
+// `nuevos`: códigos que se van a guardar. `reemplaza`: fila que se edita (su código actual no cuenta).
+// Devuelve el mensaje de error, o '' si está todo bien. Sin código, no controla nada.
+function controlCodigo_(mapa, propias, nuevos, reemplaza) {
+  const conCodigo = nuevos.filter(Boolean);
+  if (!conCodigo.length) return '';
+  if (!tiene_(mapa, 'codigo')) return FALTA_COLUMNA_CODIGO;
+  const total = propias
+    .filter(f => f._fila !== reemplaza)
+    .reduce((s, f) => s + codigoDe_(f.codigo).length, conCodigo.reduce((s, c) => s + c.length, 0));
+  if (total > MAX_CODIGO_EXAMEN) {
+    return 'Entre todas sus preguntas, un examen puede tener hasta ' + MAX_CODIGO_EXAMEN + ' caracteres de código. ' +
+      'Con este cambio quedaría con ' + total + '.';
+  }
+  return '';
+}
+
 function estadoExamen_(libro, examenId) {
   const k = normalizar_(examenId);
   return {
@@ -324,11 +353,14 @@ function bloqueoPreguntas_(libro, examenId) {
 
 // ───────────────────────── Formato de cada tipo ─────────────────────────
 
-// Fila de la hoja → { tipo, enunciado, tiempo, grupo, opciones | pares | items }
+// Fila de la hoja → { tipo, enunciado, tiempo, grupo, codigo, opciones | pares | items }
 function desdeHoja_(f) {
   const tipo = normalizar_(f.tipo);
   const partes = texto_(f.opciones).split('|').map(s => s.trim()).filter(Boolean);
-  const p = { tipo: tipo, enunciado: texto_(f.enunciado), tiempo: parseInt(f.tiempo_seg, 10) || '', grupo: texto_(f.grupo) };
+  const p = {
+    tipo: tipo, enunciado: texto_(f.enunciado), tiempo: parseInt(f.tiempo_seg, 10) || '', grupo: texto_(f.grupo),
+    codigo: codigoDe_(f.codigo)
+  };
   if (tipo === 'mc') {
     const r = parseInt(f.respuesta, 10);
     p.opciones = partes.map((texto, i) => ({ texto: texto, correcta: i + 1 === r }));
@@ -355,7 +387,7 @@ function haciaHoja_(p) {
   } else {
     opciones = p.items.join('|');
   }
-  return {
+  const valores = {
     grupo: textoPlano_(p.grupo),
     tipo: p.tipo,
     enunciado: textoPlano_(p.enunciado),
@@ -364,6 +396,10 @@ function haciaHoja_(p) {
     puntos: 1,
     tiempo_seg: p.tiempo
   };
+  // Sin el dato (pedido de una página del panel anterior a esta versión), la celda del código no se toca.
+  // Si la columna no existe, escribirFila_ la saltea.
+  if (p.codigo !== undefined) valores.codigo = codigoPlano_(p.codigo);
+  return valores;
 }
 
 function preguntaDesdeFormulario_(d) {
@@ -372,7 +408,8 @@ function preguntaDesdeFormulario_(d) {
     tipo: tipo,
     enunciado: limpiar_(d.enunciado, 1000),
     tiempo: Number(d.tiempo),
-    grupo: limpiar_(d.grupo, 40)
+    grupo: limpiar_(d.grupo, 40),
+    codigo: d.codigo === undefined || d.codigo === null ? undefined : codigoDe_(d.codigo)
   };
   if (tipo === 'mc') p.opciones = (d.opciones || []).map(o => ({ texto: limpiar_(o.texto, 300), correcta: Boolean(o.correcta) }));
   else if (tipo === 'unir') p.pares = (d.pares || []).map(x => ({ izq: limpiar_(x.izq, 300), der: limpiar_(x.der, 300) }));
@@ -396,6 +433,10 @@ function validarPregunta_(p) {
   } else {
     const r = TIEMPOS_SUGERIDOS[p.tipo];
     if (p.tiempo < r[0] || p.tiempo > r[1]) avisos.push('El tiempo sugerido para ' + p.tipo + ' es de ' + r[0] + ' a ' + r[1] + ' s.');
+  }
+  // El código va en su propia columna: puede tener |, = y cualquier otro carácter.
+  if (p.codigo && p.codigo.length > MAX_CODIGO) {
+    error('El código puede tener hasta ' + MAX_CODIGO + ' caracteres (tiene ' + p.codigo.length + ').', 'codigo');
   }
 
   const separadores = (texto, indice, permitirIgual) => {
@@ -446,6 +487,9 @@ function validarPregunta_(p) {
 //
 //   ## <tipo> <tiempo_seg> [grupo]
 //   Enunciado (primera línea)
+//   ```               (opcional: bloque de código, justo después del enunciado;
+//   …                  adentro todo es literal, hasta la línea ``` que lo cierra)
+//   ```
 //   mc:       * correcta / - incorrecta
 //   unir:     izquierda = derecha
 //   ordenar:  1. 2. 3. … en el orden correcto
@@ -453,11 +497,21 @@ function validarPregunta_(p) {
 
 function vistaPreviaCarga(d) {
   const r = leerCarga_(d && d.texto);
+  // Con código: se avisa ya si falta la columna o si el examen se pasa del total.
+  const conCodigo = r.preguntas.filter(q => q.codigo);
+  if (conCodigo.length) {
+    const hoja = libro_().getSheetByName('preguntas');
+    const problema = controlCodigo_(encabezados_(hoja), filasDelExamen_(hoja, d.examenId), conCodigo.map(q => q.codigo), null);
+    if (problema) {
+      r.errores.push({ linea: conCodigo[0].lineaCodigo, mensaje: problema });
+      r.errores.sort((a, b) => a.linea - b.linea);
+    }
+  }
   return {
     ok: true,
     preguntas: r.preguntas.map(q => ({
       linea: q.linea, tipo: q.tipo, tiempo: q.tiempo, grupo: q.grupo, enunciado: q.enunciado,
-      cantidad: (q.opciones || q.pares || q.items || []).length, conError: q.conError
+      cantidad: (q.opciones || q.pares || q.items || []).length, conError: q.conError, codigo: Boolean(q.codigo)
     })),
     errores: r.errores,
     avisos: r.avisos
@@ -475,7 +529,10 @@ function agregarCarga(d) {
     if (bloqueo) return { ok: false, mensaje: bloqueo };
     const hoja = libro.getSheetByName('preguntas');
     const mapa = encabezados_(hoja, COLUMNAS_PREGUNTAS);
-    let n = filasDelExamen_(hoja, d.examenId).reduce((m, f) => Math.max(m, parseInt(f.n, 10) || 0), 0);
+    const propias = filasDelExamen_(hoja, d.examenId);
+    const problema = controlCodigo_(mapa, propias, r.preguntas.map(q => q.codigo), null);
+    if (problema) return { ok: false, mensaje: problema };
+    let n = propias.reduce((m, f) => Math.max(m, parseInt(f.n, 10) || 0), 0);
     const desde = n + 1;
     r.preguntas.forEach(q => {
       n += 1;
@@ -492,6 +549,7 @@ function leerCarga_(texto) {
   const errores = [];
   const avisos = [];
   let q = null;
+  let bloque = null;   // bloque de código abierto: { linea, renglones, q }
 
   const cerrar = () => {
     if (!q) return;
@@ -500,9 +558,37 @@ function leerCarga_(texto) {
     q = null;
   };
 
+  // Error de la pregunta en curso (o general, si todavía no hay encabezado).
+  const errorDe = (pregunta, linea, mensaje) => (pregunta ? pregunta.erroresPropios : errores).push({ linea: linea, mensaje: mensaje });
+
+  // Fin del bloque de código: va justo después del enunciado, uno solo por pregunta.
+  const cerrarBloque = () => {
+    const b = bloque;
+    bloque = null;
+    const codigo = codigoDe_(b.renglones.join('\n'));
+    if (!b.q) return errorDe(null, b.linea, 'Falta el encabezado (## tipo segundos) antes de este bloque de código.');
+    if (!b.q.enunciado) return errorDe(b.q, b.linea, 'El código va después del enunciado (la línea siguiente al ##).');
+    if (b.q.entradas.length) return errorDe(b.q, b.linea, 'El código va justo después del enunciado, antes de las opciones.');
+    if (b.q.codigo) return errorDe(b.q, b.linea, 'Esta pregunta ya tiene un bloque de código: va uno solo.');
+    if (!codigo) return errorDe(b.q, b.linea, 'El bloque de código está vacío.');
+    b.q.codigo = codigo;
+    b.q.lineaCodigo = b.linea;
+  };
+
   lineas.forEach((crudo, i) => {
     const linea = i + 1;
     const t = crudo.trim();
+    // Adentro del bloque de código todo es literal (renglones vacíos, #, |, =, *, -), hasta la línea ```.
+    if (bloque) {
+      if (t === '```') cerrarBloque();
+      else bloque.renglones.push(crudo);
+      return;
+    }
+    // Abre el bloque: ``` sola o con el nombre de un lenguaje (```python), que se ignora.
+    if (/^```[^`]*$/.test(t)) {
+      bloque = { linea: linea, renglones: [], q: q };
+      return;
+    }
     if (!t) return;
     if (t.charAt(0) === '#') {
       cerrar();
@@ -538,6 +624,11 @@ function leerCarga_(texto) {
     }
     q.entradas.push({ linea: linea, texto: t });
   });
+  if (bloque) {
+    errorDe(bloque.q, bloque.linea, 'El bloque de código que empieza en esta línea no se cerró: falta la línea ``` del final.');
+    if (bloque.q) bloque.q.sinCerrar = true; // el bloque se llevó las opciones: no se suman errores de rebote
+    bloque = null;
+  }
   cerrar();
   errores.sort((a, b) => a.linea - b.linea);
   return { preguntas: preguntas, errores: errores, avisos: avisos };
@@ -590,17 +681,20 @@ function armarDesdeCarga_(q, errores, avisos) {
   }
 
   if (!q.enunciado && TIPOS.indexOf(q.tipo) >= 0) errores.push({ linea: q.linea, mensaje: 'Falta el enunciado (la línea siguiente al ##).' });
-  if (TIPOS.indexOf(q.tipo) >= 0 && !isNaN(q.tiempo)) {
+  if (TIPOS.indexOf(q.tipo) >= 0 && !isNaN(q.tiempo) && !q.sinCerrar) {
     const v = validarPregunta_(q);
     v.errores.forEach(e => {
       if (e.mensaje === 'Falta el enunciado.') return; // ya avisado arriba
-      errores.push({ linea: e.indice !== undefined && lineasDe[e.indice] ? lineasDe[e.indice] : q.linea, mensaje: e.mensaje });
+      const lineaError = e.indice === 'codigo' ? q.lineaCodigo || q.linea
+        : e.indice !== undefined && lineasDe[e.indice] ? lineasDe[e.indice] : q.linea;
+      errores.push({ linea: lineaError, mensaje: e.mensaje });
     });
     v.avisos.forEach(a => avisos.push({ linea: q.linea, mensaje: a }));
   }
   q.conError = errores.length > antes;
   delete q.entradas;
   delete q.erroresPropios;
+  delete q.sinCerrar;
 }
 
 // ───────────────────────── Escritura ─────────────────────────
@@ -969,6 +1063,23 @@ function normalizar_(v) {
 
 function textoPlano_(v) {
   const t = texto_(v);
+  return t ? "'" + t : '';
+}
+
+// Bloque de código: a diferencia de texto_(), conserva la sangría, las tabulaciones y los
+// renglones vacíos del medio. Solo quita los renglones vacíos del principio y del final
+// y los espacios al final de cada renglón. (Igual que en el script del alumno.)
+function codigoDe_(v) {
+  if (v === null || v === undefined) return '';
+  return String(v)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/^\n+|\n+$/g, '');
+}
+
+// Como textoPlano_(), pero sin recortar la sangría del primer renglón.
+function codigoPlano_(v) {
+  const t = codigoDe_(v);
   return t ? "'" + t : '';
 }
 
