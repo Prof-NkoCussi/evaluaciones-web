@@ -58,7 +58,8 @@ const COLUMNAS_EXAMENES = ['id', 'materia', 'titulo', 'cursos', 'pin', 'inicio',
 // `codigo` (opcional) no va en esta lista: sin esa columna, todo sigue andando.
 const COLUMNAS_PREGUNTAS = ['examen_id', 'n', 'grupo', 'tipo', 'enunciado', 'opciones', 'respuesta', 'puntos', 'tiempo_seg'];
 const TIPOS = ['mc', 'unir', 'ordenar'];
-const TIEMPOS_SUGERIDOS = { mc: [30, 45], unir: [60, 90], ordenar: [45, 60] };
+// Solo para el aviso (ya incluyen 30 s extra por pregunta). No cambia TIEMPO_POR_DEFECTO del script del alumno.
+const TIEMPOS_SUGERIDOS = { mc: [60, 75], unir: [90, 120], ordenar: [75, 90] };
 // Cada intento guarda una copia de sus preguntas en una sola celda de `intentos` (máx. 50 000 caracteres).
 const MAX_CODIGO = 3000;            // por pregunta
 const MAX_CODIGO_EXAMEN = 20000;    // entre todas las preguntas del examen

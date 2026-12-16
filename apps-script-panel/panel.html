@@ -618,7 +618,7 @@
         <div class="campo" style="margin-top: 1rem">
           <label for="carga-texto" class="etiqueta-chica">Pegá las preguntas</label>
           <textarea id="carga-texto" class="carga-texto" spellcheck="false" autocapitalize="off"
-                    placeholder="## mc 40&#10;Enunciado de ejemplo&#10;* Opción correcta&#10;- Opción incorrecta&#10;&#10;## unir 75&#10;Enunciado de ejemplo&#10;Izquierda A = Derecha A&#10;Izquierda B = Derecha B&#10;&#10;## ordenar 45&#10;Enunciado de ejemplo&#10;1. Primero&#10;2. Segundo"></textarea>
+                    placeholder="## mc 60&#10;Enunciado de ejemplo&#10;* Opción correcta&#10;- Opción incorrecta&#10;&#10;## unir 90&#10;Enunciado de ejemplo&#10;Izquierda A = Derecha A&#10;Izquierda B = Derecha B&#10;&#10;## ordenar 75&#10;Enunciado de ejemplo&#10;1. Primero&#10;2. Segundo"></textarea>
         </div>
         <details class="formato">
           <summary>Cómo se escribe</summary>
@@ -832,7 +832,10 @@ sangría, renglones vacíos, #, |, =, * y -.</pre>
       const CLAVE_TAB = 'panel.tab';
       const OTROS = '__otros';
       const ETIQUETAS = { en_curso: 'En curso', entregado: 'Entregado', salidas: 'Cerrado por salidas', abandonado: 'Abandonado' };
-      const SUGERIDOS = { mc: [30, 45], unir: [60, 90], ordenar: [45, 60] };
+      // Solo para el aviso (ya incluyen 30 s extra por pregunta); los mismos que TIEMPOS_SUGERIDOS en Codigo.gs.
+      const SUGERIDOS = { mc: [60, 75], unir: [90, 120], ordenar: [75, 90] };
+      // El medio del rango, redondeado a 5: con el que arranca una pregunta nueva o al cambiar de tipo.
+      const tiempoMedio = tipo => Math.round((SUGERIDOS[tipo][0] + SUGERIDOS[tipo][1]) / 2 / 5) * 5;
       const INSTRUCCION = { mc: 'Elegí una opción', unir: 'Tocá uno de cada lado para unirlos', ordenar: 'Usá ↑ ↓ para ordenar' };
       const URL_ALUMNO = 'https://prof-nkocussi.github.io/evaluaciones-web/';
       const enlaceDe = id => URL_ALUMNO + '?ev=' + encodeURIComponent(id);
@@ -1841,7 +1844,7 @@ sangría, renglones vacíos, #, |, =, * y -.</pre>
         estado.pregunta = p
           ? JSON.parse(JSON.stringify({ fila: p.fila, n: p.n, tipo: p.tipo, enunciado: p.enunciado, tiempo: p.tiempo, grupo: p.grupo,
               codigo: p.codigo || '', opciones: p.opciones || [], pares: p.pares || [], items: p.items || [] }))
-          : { tipo: 'mc', enunciado: '', tiempo: 40, grupo: '', codigo: '', opciones: [{ texto: '', correcta: true }, { texto: '', correcta: false }], pares: [], items: [] };
+          : { tipo: 'mc', enunciado: '', tiempo: tiempoMedio('mc'), grupo: '', codigo: '', opciones: [{ texto: '', correcta: true }, { texto: '', correcta: false }], pares: [], items: [] };
         const b = estado.pregunta;
         if (!b.pares.length) b.pares = [{ izq: '', der: '' }, { izq: '', der: '' }];
         if (!b.items.length) b.items = ['', ''];
@@ -1864,7 +1867,7 @@ sangría, renglones vacíos, #, |, =, * y -.</pre>
         if (!SUGERIDOS[tipo]) return;
         const t = Number($('pr-tiempo').value);
         const [a, z] = SUGERIDOS[tipo];
-        if (!t || t < a || t > z) $('pr-tiempo').value = Math.round((a + z) / 2 / 5) * 5;
+        if (!t || t < a || t > z) $('pr-tiempo').value = tiempoMedio(tipo);
         dibujarEditor();
       }
 

@@ -71,7 +71,7 @@ Las pestañas y sus encabezados los crea la función `inicializar()` del script 
 | `opciones` | Según el tipo (ver abajo). |
 | `respuesta` | Solo para `mc` (ver abajo). |
 | `puntos` | `1`. Cada pregunta vale 1 punto. |
-| `tiempo_seg` | Segundos para responder. |
+| `tiempo_seg` | Segundos para responder. Si está vacío, el script usa 40 (`mc`), 75 (`unir`) o 50 (`ordenar`). |
 | `codigo` | Opcional. Bloque de código que se muestra debajo del enunciado (ver abajo). |
 
 Formato de cada tipo:
@@ -84,7 +84,7 @@ Formato de cada tipo:
 
 - En `unir`, cada par se separa en el **primer** `=`.
 - Las preguntas salen en orden aleatorio para cada alumno.
-- Tiempos sugeridos: `mc` 30 a 45 s, `unir` 60 a 90 s, `ordenar` 45 a 60 s.
+- Tiempos sugeridos: `mc` 60 a 75 s, `unir` 90 a 120 s, `ordenar` 75 a 90 s. Ya incluyen 30 s extra por pregunta, para bajar la presión al responder. Los usa el panel solo para avisar; no cambian los tiempos ya cargados.
 - Las preguntas se pueden cargar también importando un CSV en la pestaña (**Archivo → Importar → Anexar a la hoja actual**), sin fila de encabezados.
 
 #### Bloque de código (columna `codigo`)
@@ -144,7 +144,7 @@ La primera vez pide la URL de la hoja (se copia de la barra del navegador). Tien
   - **Ver cartel**: en cada alumno entregado o cerrado por salidas, abre el mismo cartel final que vio el alumno (mismos datos y código), armado con su fila de `resultados`. Sirve para comparar con la captura que suben a Classroom. Nunca muestra la respuesta correcta ni lo que eligió. Con más de 20 preguntas, la lista va en dos columnas, como en el cartel del alumno.
   - **Desactivar / Activar examen**.
 - **Exámenes**: lista con un interruptor de `activo`, el **enlace para los alumnos** de cada examen (con **Copiar enlace**), el PIN tapado (se ve unos segundos con **Ver**; también en En vivo), y el formulario para crear o editar cada examen (id, materia, título, cursos, PIN, inicio, fin, salidas, mostrar nota). Al crear uno, el enlace aparece arriba, listo para compartir. El id va en minúsculas y con guiones, y no se puede cambiar si el examen ya tiene intentos o resultados.
-- **Preguntas**: las preguntas del examen elegido, para agregar, editar, borrar y reordenar. El formulario cambia según el tipo y muestra cómo la ve el alumno. Tiene un campo **Código (opcional)**, con su vista previa; las preguntas con código llevan el chip "código" en la lista.
+- **Preguntas**: las preguntas del examen elegido, para agregar, editar, borrar y reordenar. El formulario cambia según el tipo y muestra cómo la ve el alumno. Una pregunta nueva arranca con el tiempo del medio del rango sugerido (70 s en `mc`), y al cambiar de tipo, si el tiempo queda fuera del rango, pasa al medio del rango nuevo. Tiene un campo **Código (opcional)**, con su vista previa; las preguntas con código llevan el chip "código" en la lista.
 - **Carga rápida**: se pegan varias preguntas juntas (formato abajo). El panel muestra la vista previa, marca los errores con el número de línea y recién entonces las agrega, numeradas a continuación de las que ya hay.
 
 **Validaciones**: `mc` con 2 opciones o más y una sola correcta; `unir` con 2 pares o más, sin repetidos; `ordenar` con 2 ítems o más; los textos de opciones, pares e ítems no pueden tener `|` ni `=` (son los separadores de la hoja); el código, sí. El código, hasta 3000 caracteres por pregunta y 20 000 por examen. Si se quiere guardar código y en la hoja falta la columna `codigo`, el panel avisa que hay que ejecutar `inicializar()`. Un tiempo fuera de lo sugerido es un aviso, no un error. **Mientras haya alumnos rindiendo un examen, sus preguntas no se pueden cambiar**; si ya tiene resultados, el panel avisa antes de guardar.
@@ -152,18 +152,18 @@ La primera vez pide la URL de la hoja (se copia de la barra del navegador). Tien
 ### Formato de la carga rápida
 
 ```
-## mc 40
+## mc 60
 Enunciado de ejemplo
 * Opción A
 - Opción B
 - Opción C
 
-## unir 75 g1
+## unir 90 g1
 Enunciado de ejemplo
 Elemento A = Descripción A
 Elemento B = Descripción B
 
-## ordenar 45
+## ordenar 75
 Enunciado de ejemplo
 1. Primer paso
 2. Segundo paso
@@ -180,7 +180,7 @@ Enunciado de ejemplo
 **Código (opcional)**: justo después del enunciado, entre dos líneas con tres acentos graves.
 
 ````
-## mc 40
+## mc 60
 Enunciado de ejemplo
 ```
 renglón de código de ejemplo

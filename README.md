@@ -18,17 +18,17 @@ Evaluaciones autocorregibles. <br>
 ## Formato de la carga
 
 ```text
-## mc 40
+## mc 60
 Enunciado de ejemplo
 * Opción correcta
 - Opción incorrecta
 
-## unir 75
+## unir 90
 Enunciado de ejemplo
 Elemento A = Descripción A
 Elemento B = Descripción B
 
-## ordenar 45
+## ordenar 75
 Enunciado de ejemplo
 1. Primero
 2. Segundo
